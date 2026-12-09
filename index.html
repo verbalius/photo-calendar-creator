@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo Calendar Creator</title>
+<meta name="description" content="Make a printable photo wall calendar with holidays, church feasts and fasting periods — right in your browser.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>">
+<style id="page-style"></style>
+</head>
+<body>
+<header class="topbar no-print">
+  <div class="doc-tab"><span class="doc-dot"></span><span id="doc-title">Photo Calendar Creator</span><span id="save-state" class="muted"></span></div>
+  <div class="top-actions">
+    <div class="pill zoom" title="Preview zoom">
+      <svg viewBox="0 0 24 24" width="15" height="15"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <input id="zoom" type="range" min="25" max="120" value="55"><span id="zoom-v"></span>
+    </div>
+    <button id="print" class="btn">
+      <svg viewBox="0 0 24 24" width="15" height="15"><path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      Print
+    </button>
+    <div class="btn-group">
+      <button id="pdf" class="btn dark">Download PDF</button>
+      <select id="dpi" class="btn dark" title="Image resolution of the downloaded PDF">
+        <option value="150">150 dpi</option><option value="200">200 dpi</option><option value="300" selected>300 dpi</option>
+      </select>
+    </div>
+  </div>
+</header>
+
+<div class="workspace">
+  <main id="main">
+    <div id="pages"></div>
+  </main>
+
+  <aside id="panel" class="no-print">
+    <div class="panel-title">Calendar settings</div>
+
+    <section>
+      <h2>Photos</h2>
+      <div class="two">
+        <label class="btn dark grow">＋ Add photos<input id="file" type="file" multiple hidden></label>
+        <label class="btn grow">＋ Folder<input id="folder" type="file" webkitdirectory multiple hidden></label>
+      </div>
+      <p class="hint">Or drop pictures anywhere. They stay in this browser and are never uploaded.</p>
+      <div id="progress" class="hint"></div>
+      <div id="reco" class="reco"></div>
+      <div class="two">
+        <button id="auto" class="btn grow">↻ Auto-arrange</button>
+        <button id="samples" class="btn grow">Sample pictures</button>
+      </div>
+      <div id="tray"></div>
+      <p class="hint">Drag a thumbnail onto a frame, or click a frame then a thumbnail. Drag inside a frame to move the crop; select it and scroll (or pinch) to zoom; drag <b>⠿</b> to swap frames.</p>
+      <button id="clear" class="link">Remove all photos</button>
+    </section>
+
+    <section>
+      <h2>Calendar</h2>
+      <div class="field"><span>Year</span><input id="year" type="number" min="1900" max="2099" class="pill-input narrow"></div>
+      <div class="field"><span>Country</span><select id="country" class="pill-input"></select></div>
+      <div class="field" id="region-wrap"><span>Region</span><select id="region" class="pill-input"></select></div>
+      <div class="field"><span>Language</span><select id="lang" class="pill-input">
+        <option value="uk">Українська</option><option value="en">English</option>
+        <option value="pl">Polski</option><option value="de">Deutsch</option>
+        <option value="fr">Français</option><option value="es">Español</option>
+        <option value="it">Italiano</option><option value="cs">Čeština</option>
+        <option value="sk">Slovenčina</option><option value="pt">Português</option>
+        <option value="nl">Nederlands</option><option value="ro">Română</option>
+        <option value="hu">Magyar</option><option value="sv">Svenska</option>
+      </select></div>
+      <div class="sub">Week starts on</div>
+      <div class="seg" id="weekstart"><button data-v="1">Monday</button><button data-v="0">Sunday</button></div>
+      <div class="sub">Holiday types</div>
+      <div id="categories" class="chips"></div>
+    </section>
+
+    <section>
+      <h2>Christian holidays</h2>
+      <div class="seg" id="rite">
+        <button data-v="none">None</button><button data-v="greek">Greek Catholic</button><button data-v="roman">Roman Catholic</button>
+      </div>
+      <div class="sub">Show</div>
+      <div class="seg" id="churchDetail"><button data-v="great">Great feasts only</button><button data-v="daily">Every day (saints)</button></div>
+      <div class="sub">Colour palette <span class="legend-keys">holiday · feast · fasting · weekend</span></div>
+      <div class="palettes" id="palettes"></div>
+    </section>
+
+    <section>
+      <h2>Typography</h2>
+      <div class="fonts" id="font">
+        <button data-v="Inter" style="font-family: Inter">Aa<small>Inter</small></button>
+        <button data-v="JetBrains Mono" style="font-family: 'JetBrains Mono'">Aa<small>JetBrains</small></button>
+        <button data-v="Liberation Sans" style="font-family: 'Liberation Sans', Arimo">Aa<small>Lib. Sans</small></button>
+        <button data-v="Liberation Serif" style="font-family: 'Liberation Serif', Tinos">Aa<small>Lib. Serif</small></button>
+        <button data-v="Liberation Mono" style="font-family: 'Liberation Mono', Cousine">Aa<small>Lib. Mono</small></button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Layout</h2>
+      <div class="field"><span>Paper</span><select id="paper" class="pill-input">
+        <option value="A4">A4 · 210×297 mm</option><option value="A3">A3 · 297×420 mm</option>
+        <option value="A5">A5 · 148×210 mm</option><option value="Letter">Letter · 8.5×11 in</option>
+        <option value="Legal">Legal · 8.5×14 in</option><option value="Tabloid">Tabloid · 11×17 in</option>
+      </select></div>
+      <div class="slider"><div><span>Photo area</span><span id="ratio-v"></span></div><input id="ratio" type="range" min="35" max="70" step="1"></div>
+      <div class="slider"><div><span>Photo spacing</span><span id="gap-v"></span></div><input id="gap" type="range" min="0" max="8" step="0.5"></div>
+      <div class="slider"><div><span>Corner radius</span><span id="radius-v"></span></div><input id="radius" type="range" min="0" max="8" step="0.5"></div>
+    </section>
+
+    <section>
+      <h2>Sections</h2>
+      <label class="toggle"><span>Cover page</span><input id="cover" type="checkbox" class="switch"></label>
+      <div class="field"><span>Cover title</span><input id="title" type="text" class="pill-input" placeholder="e.g. Родина Левів"></div>
+      <label class="toggle"><span>Holiday names in days</span><input id="names" type="checkbox" class="switch"></label>
+      <label class="toggle"><span>Substitute days off</span><input id="substitutes" type="checkbox" class="switch"></label>
+    </section>
+
+    <p id="pdf-msg" class="hint foot">Print gives the sharpest PDF: choose “Save as PDF” as the printer and margins “None”. Download PDF renders pages as images at the chosen dpi.</p>
+  </aside>
+</div>
+<div id="dropveil" class="no-print">Drop pictures to add them</div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

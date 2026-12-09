@@ -1,0 +1,28 @@
+{
+  "name": "family-calendar-creator",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/arimo": "^5.3.1",
+    "@fontsource/cousine": "^5.3.1",
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/tinos": "^5.3.1",
+    "date-holidays": "^4.0.1",
+    "heic2any": "^0.0.4",
+    "idb-keyval": "^6.3.0",
+    "jspdf": "^4.2.1",
+    "modern-screenshot": "^4.7.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}

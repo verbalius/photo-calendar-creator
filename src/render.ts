@@ -1,0 +1,325 @@
+/* Rendering calendar pages (preview and export) and the in-page photo editing. */
+
+import type { Fast, Feast } from "./church";
+import { h, mm } from "./dom";
+import { aspect, bestLayout, frameSize, geom, template, TEMPLATES } from "./layout";
+import type { Geometry } from "./layout";
+import { FONTS, MAX_SLOTS, PAPERS, saveProject, slot, state } from "./state";
+import type { Slot } from "./state";
+
+export const DATA = {
+  holidays: new Map<string, string[]>(),
+  feasts: new Map<string, Feast[]>(),
+  fasts: [] as Fast[],
+};
+
+export let selected: { p: number; s: number } | null = null;
+export const setSelected = (v: typeof selected) => { selected = v; };
+
+let onChange: () => void = () => {};
+export const setChangeHandler = (fn: () => void) => { onChange = fn; };
+const changed = () => { onChange(); saveProject(); };
+
+// ------------------------------------------------------------------ CSS variables
+
+export function applyPageStyle() {
+  const S = state.project.settings;
+  const [W, H] = PAPERS[S.paper] || PAPERS.A4;
+  (document.getElementById("page-style") as HTMLStyleElement).textContent = `@page { size: ${W}mm ${H}mm; margin: 0; }`;
+  const root = document.documentElement.style;
+  root.setProperty("--cal-font", FONTS[S.font] || FONTS.Inter);
+  for (const [k, v] of Object.entries(S.colors)) root.setProperty("--c-" + k, v);
+  root.setProperty("--radius", S.radius + "mm");
+  root.setProperty("--u", String(W / 210));
+}
+
+// ------------------------------------------------------------------ text helpers
+
+export function monthName(m: number) {
+  return new Intl.DateTimeFormat(state.project.settings.lang, { month: "long" }).format(new Date(2001, m, 1));
+}
+
+function weekdayNames() {
+  const S = state.project.settings;
+  const fmt = new Intl.DateTimeFormat(S.lang, { weekday: "short" });
+  return [...Array(7).keys()].map(i => {
+    const dow = (S.weekStart + i) % 7;
+    return { dow, name: fmt.format(new Date(2001, 0, 7 + dow)).replace(".", "") }; // 2001-01-07 was a Sunday
+  });
+}
+
+const LABELS: Record<string, Record<string, string>> = {
+  holiday: { en: "Public holiday", uk: "Державне свято", pl: "Święto państwowe", de: "Feiertag" },
+  feast: { en: "Church feast", uk: "Церковне свято", pl: "Święto kościelne", de: "Kirchenfest" },
+};
+const label = (k: string) => LABELS[k][state.project.settings.lang] || LABELS[k].en;
+
+const iso = (y: number, m: number, d: number) => `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+const fastOn = (ds: string) => DATA.fasts.find(f => f.start <= ds && ds <= f.end);
+
+// ------------------------------------------------------------------ pages
+
+/** Build one page. `interactive` adds editing controls (preview only). */
+export function renderPage(p: number, interactive: boolean): HTMLElement {
+  const S = state.project.settings;
+  const G = geom(p);
+  const page = h("div", { class: "page", style: { width: mm(G.W), height: mm(G.H) } });
+  page.append(renderPhotos(p, G, interactive));
+  if (p === 0) {
+    const top = G.M + G.photoH;
+    page.append(h("div", {
+      class: "cover-title",
+      style: { left: mm(G.M), top: mm(top), width: mm(G.cw), height: mm(G.H - top - G.M) },
+    }, h("div", { class: "big" }, S.year), S.title ? h("div", { class: "sub" }, S.title) : null));
+  } else {
+    renderMonth(page, p, G);
+  }
+  return page;
+}
+
+export function renderPageTools(p: number): HTMLElement {
+  const pg = state.project.pages[p];
+  const n = pg.slots.length;
+  const few = TEMPLATES[n].length < 2;
+  return h("div", { class: "page-tools" },
+    h("b", {}, p === 0 ? "Cover" : monthName(p - 1)),
+    h("span", {}, `· ${n} photo${n === 1 ? "" : "s"}`),
+    h("button", { title: "Previous layout", onclick: () => cycleLayout(p, -1), disabled: few }, "◀"),
+    h("button", { title: "Next layout", onclick: () => cycleLayout(p, 1), disabled: few }, "layout ▶"),
+    h("button", { title: "Add a photo frame", onclick: () => addSlot(p), disabled: n >= MAX_SLOTS }, "+ frame"),
+    h("button", { title: "Remove the last frame", onclick: () => removeSlot(p, n - 1), disabled: n === 0 }, "− frame"),
+    h("button", {
+      title: "Best layout for these photos",
+      onclick: () => { state.project.pages[p] = bestLayout(p, pg.slots.map(s => s.photo).filter(Boolean)); changed(); },
+    }, "fit"),
+  );
+}
+
+function renderPhotos(p: number, G: Geometry, interactive: boolean) {
+  const pg = state.project.pages[p];
+  const t = template(pg.slots.length, pg.layout);
+  const area = h("div", { class: "photos", style: { left: mm(G.area.x), top: mm(G.area.y), width: mm(G.area.w), height: mm(G.area.h) } });
+  t.r.forEach((rect, s) => {
+    const sl = pg.slots[s];
+    const [fw, fh] = frameSize(G, rect);
+    const isSel = interactive && selected?.p === p && selected?.s === s;
+    const frame = h("div", {
+      class: "frame" + (isSel ? " sel" : ""),
+      style: { left: rect[0] * 100 + "%", top: rect[1] * 100 + "%", width: rect[2] * 100 + "%", height: rect[3] * 100 + "%" },
+    });
+    const inner = h("div", { class: "inner", style: { left: mm(G.g / 2), top: mm(G.g / 2), width: mm(fw), height: mm(fh) } });
+    const photo = sl.photo ? state.photos.get(sl.photo) : undefined;
+    if (photo) {
+      const img = h("img", { src: photo.url, alt: "", draggable: false });
+      placeImg(img, sl, fw / fh);
+      inner.append(img);
+      if (interactive) attachPan(inner, img, sl, fw / fh);
+    } else if (interactive) {
+      inner.append(h("div", { class: "empty" }, "Drop a photo here"));
+    }
+    frame.append(inner);
+    if (interactive) attachFrameEditing(frame, inner, p, s, sl, fw / fh);
+    area.append(frame);
+  });
+  return area;
+}
+
+/** Size/position the image so it covers the frame, scaled by zoom and panned to (fx, fy). */
+function placeImg(img: HTMLImageElement, sl: Slot, frameAR: number) {
+  const ar = aspect(sl.photo);
+  let w: number, hh: number;
+  if (ar > frameAR) { hh = 100; w = (100 * ar) / frameAR; } else { w = 100; hh = (100 * frameAR) / ar; }
+  w *= sl.zoom; hh *= sl.zoom;
+  Object.assign(img.style, {
+    width: w + "%", height: hh + "%",
+    left: -(w - 100) * sl.fx + "%", top: -(hh - 100) * sl.fy + "%",
+  });
+}
+
+function renderMonth(page: HTMLElement, p: number, G: Geometry) {
+  const S = state.project.settings, m = p - 1, y = +S.year;
+  const top = G.M + G.photoH;
+  page.append(h("div", {
+    class: "mhead",
+    style: { left: mm(G.M), top: mm(top), width: mm(G.cw), height: mm(G.headH), paddingTop: mm(5 * G.u) },
+  }, h("span", { class: "mname" }, monthName(m)), h("span", { class: "myear" }, y)));
+
+  const lead = (new Date(y, m, 1).getDay() - S.weekStart + 7) % 7;
+  const days = new Date(y, m + 1, 0).getDate();
+  const rows = Math.ceil((lead + days) / 7);
+  const gridTop = top + G.headH;
+  const grid = h("div", {
+    class: "grid",
+    style: {
+      left: mm(G.M), top: mm(gridTop), width: mm(G.cw), height: mm(G.H - G.M - G.legendH - gridTop),
+      gridTemplateRows: `${6 * G.u}mm repeat(${rows}, 1fr)`,
+    },
+  });
+  const weekend = (dow: number) => dow === 0 || dow === 6;
+  for (const { dow, name } of weekdayNames()) grid.append(h("div", { class: "wd" + (weekend(dow) ? " we" : "") }, name));
+
+  const same = (a: string, b: string) => { a = a.toLowerCase(); b = b.toLowerCase(); return a.includes(b) || b.includes(a); };
+  const monthFasts = new Map<string, Fast>();
+  for (let i = 0; i < rows * 7; i++) {
+    const d = i - lead + 1;
+    if (d < 1 || d > days) { grid.append(h("div", { class: "cell blank" })); continue; }
+    const ds = iso(y, m + 1, d);
+    const dow = (S.weekStart + i) % 7;
+    const hol = DATA.holidays.get(ds) || [];
+    const feasts = DATA.feasts.get(ds) || [];
+    const fast = fastOn(ds);
+    if (fast) monthFasts.set(fast.name, fast);
+    const great = feasts.filter(f => f.kind !== "saint");
+    const cls = ["cell", weekend(dow) && "we", great.length && "feast", hol.length && "hol", fast && "fast"].filter(Boolean).join(" ");
+    const names: HTMLElement[] = [];
+    if (S.names) {
+      hol.forEach(n => names.push(h("div", { class: "h" }, n)));
+      feasts.filter(f => !hol.some(n => same(n, f.name)))
+        .forEach(f => names.push(h("div", { class: f.kind === "saint" ? "s" : "f" }, f.name)));
+    }
+    grid.append(h("div", { class: cls, title: [...hol, ...feasts.map(f => f.name), fast?.name].filter(Boolean).join("\n") },
+      h("div", { class: "num" }, d),
+      feasts.some(f => f.kind === "fast_day") ? h("span", { class: "fdot" }) : null,
+      names.length ? h("div", { class: "names" }, names) : null));
+  }
+  page.append(grid);
+
+  const fmt = new Intl.DateTimeFormat(S.lang, { day: "numeric", month: "short", timeZone: "UTC" });
+  const fd = (s: string) => fmt.format(new Date(s + "T12:00:00Z"));
+  const items: HTMLElement[] = [];
+  if (DATA.holidays.size) items.push(h("span", {}, h("i", { class: "k-dot", style: { background: "var(--c-holiday)" } }), label("holiday")));
+  if (S.rite !== "none") items.push(h("span", {}, h("i", { class: "k-dot", style: { background: "var(--c-feast)" } }), label("feast")));
+  for (const f of monthFasts.values())
+    items.push(h("span", {}, h("i", { class: "k-bar", style: { background: "var(--c-fast)" } }), h("b", {}, f.name), ` ${fd(f.start)} – ${fd(f.end)}`));
+  page.append(h("div", {
+    class: "legend",
+    style: { left: mm(G.M), top: mm(G.H - G.M - G.legendH + 2 * G.u), width: mm(G.cw), height: mm(G.legendH) },
+  }, items));
+}
+
+// ------------------------------------------------------------------ editing
+
+function attachFrameEditing(frame: HTMLElement, inner: HTMLElement, p: number, s: number, sl: Slot, frameAR: number) {
+  const stop = (fn: () => void) => (e: Event) => { e.stopPropagation(); fn(); };
+  frame.append(h("div", { class: "ftools" },
+    h("span", {},
+      h("span", {
+        class: "grip", draggable: true, title: "Drag onto another frame to swap",
+        ondragstart: (e: DragEvent) => { e.dataTransfer!.setData("text/x-slot", `${p},${s}`); e.dataTransfer!.effectAllowed = "move"; },
+      }, "⠿")),
+    h("span", {},
+      sl.photo && h("button", { title: "Zoom out", onclick: stop(() => zoomSlot(sl, 1 / 1.15)) }, "−"),
+      sl.photo && h("button", { title: "Zoom in", onclick: stop(() => zoomSlot(sl, 1.15)) }, "+"),
+      sl.photo && h("button", { title: "Reset crop", onclick: stop(() => { Object.assign(sl, { fx: .5, fy: .5, zoom: 1 }); changed(); }) }, "⟲"),
+      sl.photo && h("button", { title: "Clear photo", onclick: stop(() => { sl.photo = null; changed(); }) }, "✕"),
+      h("button", { title: "Delete this frame", onclick: stop(() => removeSlot(p, s)) }, "🗑"),
+    )));
+
+  frame.addEventListener("click", () => {
+    selected = selected?.p === p && selected?.s === s ? null : { p, s };
+    onChange();
+  });
+  frame.addEventListener("dragover", e => { e.preventDefault(); frame.classList.add("drop"); });
+  frame.addEventListener("dragleave", () => frame.classList.remove("drop"));
+  frame.addEventListener("drop", e => {
+    e.preventDefault();
+    frame.classList.remove("drop");
+    const photo = e.dataTransfer!.getData("text/x-photo");
+    const from = e.dataTransfer!.getData("text/x-slot");
+    if (photo) placePhoto(p, s, photo);
+    else if (from) {
+      const [p2, s2] = from.split(",").map(Number);
+      const a = state.project.pages[p].slots, b = state.project.pages[p2].slots;
+      [a[s], b[s2]] = [b[s2], a[s]];
+      changed();
+    }
+  });
+  // Zoom with the wheel only for the selected frame or Ctrl/⌘ (trackpad pinch); otherwise scroll the page.
+  inner.addEventListener("wheel", e => {
+    const isSel = selected?.p === p && selected?.s === s;
+    if (!sl.photo || !(isSel || e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    sl.zoom = Math.min(5, Math.max(1, sl.zoom * Math.exp(-e.deltaY * 0.0015)));
+    const img = inner.querySelector("img");
+    if (img) placeImg(img, sl, frameAR);
+    saveProject();
+  }, { passive: false });
+}
+
+function attachPan(inner: HTMLElement, img: HTMLImageElement, sl: Slot, frameAR: number) {
+  inner.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    const rect = inner.getBoundingClientRect();
+    const sx = e.clientX, sy = e.clientY, fx0 = sl.fx, fy0 = sl.fy;
+    const ovX = ((parseFloat(img.style.width) - 100) / 100) * rect.width;
+    const ovY = ((parseFloat(img.style.height) - 100) / 100) * rect.height;
+    let moved = false;
+    inner.setPointerCapture(e.pointerId);
+    const move = (ev: PointerEvent) => {
+      const dx = ev.clientX - sx, dy = ev.clientY - sy;
+      if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+      if (ovX > 0.5) sl.fx = Math.min(1, Math.max(0, fx0 - dx / ovX));
+      if (ovY > 0.5) sl.fy = Math.min(1, Math.max(0, fy0 - dy / ovY));
+      placeImg(img, sl, frameAR);
+    };
+    const up = () => {
+      inner.removeEventListener("pointermove", move);
+      inner.removeEventListener("pointerup", up);
+      if (moved) {
+        // Swallow the click that follows a drag so the frame selection does not toggle.
+        const swallow = (ev: Event) => ev.stopPropagation();
+        inner.parentElement!.addEventListener("click", swallow, { capture: true, once: true });
+        setTimeout(() => inner.parentElement?.removeEventListener("click", swallow, { capture: true }), 50);
+        saveProject();
+      }
+    };
+    inner.addEventListener("pointermove", move);
+    inner.addEventListener("pointerup", up);
+  });
+}
+
+function zoomSlot(sl: Slot, factor: number) {
+  sl.zoom = Math.min(5, Math.max(1, sl.zoom * factor));
+  changed();
+}
+
+export function placePhoto(p: number, s: number, id: string) {
+  Object.assign(state.project.pages[p].slots[s], { photo: id, fx: .5, fy: .5, zoom: 1 });
+  changed();
+}
+
+function cycleLayout(p: number, dir: number) {
+  const pg = state.project.pages[p];
+  const list = TEMPLATES[pg.slots.length];
+  const i = list.findIndex(t => t.id === pg.layout);
+  pg.layout = list[(i + dir + list.length) % list.length].id;
+  changed();
+}
+
+function addSlot(p: number) {
+  const pg = state.project.pages[p];
+  if (pg.slots.length >= MAX_SLOTS) return;
+  pg.slots.push(slot());
+  pg.layout = TEMPLATES[pg.slots.length][0].id;
+  selected = { p, s: pg.slots.length - 1 };
+  changed();
+}
+
+function removeSlot(p: number, s: number) {
+  const pg = state.project.pages[p];
+  if (s < 0) return;
+  pg.slots.splice(s, 1);
+  pg.layout = TEMPLATES[pg.slots.length][0].id;
+  selected = null;
+  changed();
+}
+
+/** How often each photo is used on the visible pages. */
+export function usage() {
+  const u = new Map<string, number>();
+  state.project.pages.forEach((pg, i) => {
+    if (i === 0 && !state.project.settings.cover) return;
+    pg.slots.forEach(s => s.photo && u.set(s.photo, (u.get(s.photo) || 0) + 1));
+  });
+  return u;
+}
