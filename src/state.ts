@@ -12,7 +12,6 @@ export interface Settings {
   weekStart: 0 | 1;
   rite: Rite;
   churchDetail: "great" | "daily"; // great feasts only, or a saint for every day
-  palette: string; // id from palettes.ts; `colors` is derived from it
   colors: { holiday: string; feast: string; fast: string; weekend: string };
   font: FontName;
   paper: PaperName;
@@ -22,6 +21,7 @@ export interface Settings {
   cover: boolean;
   title: string;
   names: boolean;  // holiday names inside day cells
+  binder: boolean;  // leave a top margin for the printer's punched holes + hanger cut-out (grey guide in preview)
 }
 
 export interface Slot { photo: string | null; fx: number; fy: number; zoom: number }
@@ -61,8 +61,7 @@ export const DEFAULTS: Settings = {
   weekStart: 1,
   rite: "greek",
   churchDetail: "great",
-  palette: "classic",
-  colors: { holiday: "#d32f2f", feast: "#e91e8c", fast: "#7b3fa0", weekend: "#8a8a8a" },
+  colors: { holiday: "#c82829", feast: "#c9457f", fast: "#8959a8", weekend: "#8e908c" }, // from palettes.ts
   font: "Inter",
   paper: "A4",
   ratio: 55,
@@ -71,10 +70,12 @@ export const DEFAULTS: Settings = {
   cover: true,
   title: "",
   names: true,
+  binder: true,
 };
 
 export const MAX_SLOTS = 4;
-export const RECOMMEND = { minimum: 12, idealMin: 13, idealMax: 37, maximum: 12 * MAX_SLOTS + 1 };
+// Best result: a cover photo plus 4 per month (49). At least 1 per month (12) is required.
+export const RECOMMEND = { minimum: 12, best: 12 * MAX_SLOTS + 1, maximum: 12 * MAX_SLOTS + 1 };
 
 export const state: { project: Project; photos: Map<string, Photo> } = {
   project: { settings: structuredClone(DEFAULTS), pages: [] },

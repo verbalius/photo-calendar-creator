@@ -1,3 +1,4 @@
+import { BINDING_CLEARANCE } from "./binding";
 import { MAX_SLOTS, PAPERS, slot, state } from "./state";
 import type { Page } from "./state";
 
@@ -31,7 +32,7 @@ export const TEMPLATES: Record<number, Template[]> = {
 export const template = (n: number, id: string) => TEMPLATES[n].find(t => t.id === id) || TEMPLATES[n][0];
 
 export interface Geometry {
-  W: number; H: number; u: number; M: number; g: number; cw: number; ch: number;
+  W: number; H: number; u: number; M: number; MT: number; g: number; cw: number; ch: number;
   photoH: number; headH: number; legendH: number;
   area: { x: number; y: number; w: number; h: number };
 }
@@ -42,11 +43,14 @@ export function geom(pageIdx: number): Geometry {
   const [W, H] = PAPERS[S.paper] || PAPERS.A4;
   const u = W / 210;
   const M = 9 * u, g = +S.gap;
-  const cw = W - 2 * M, ch = H - 2 * M;
+  // With the binder on, the top margin leaves room for punched holes and the hanger cut-out: the printer
+  // prints the whole sheet and punches it afterwards. Scaled with the paper, never less than the real clearance.
+  const MT = S.binder ? Math.max(M, BINDING_CLEARANCE * Math.max(1, u)) : M;
+  const cw = W - 2 * M, ch = H - MT - M;
   const photoH = pageIdx === 0 ? ch * 0.8 : ch * S.ratio / 100;
   return {
-    W, H, u, M, g, cw, ch, photoH, headH: 17 * u, legendH: 6 * u,
-    area: { x: M - g / 2, y: M - g / 2, w: cw + g, h: photoH + g },
+    W, H, u, M, MT, g, cw, ch, photoH, headH: 17 * u, legendH: 6 * u,
+    area: { x: M - g / 2, y: MT - g / 2, w: cw + g, h: photoH + g },
   };
 }
 

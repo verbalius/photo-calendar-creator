@@ -1,3 +1,4 @@
+import { renderPunchGuide } from "./binding";
 /* Rendering calendar pages (preview and export) and the in-page photo editing. */
 
 import type { Fast, Feast } from "./church";
@@ -66,7 +67,7 @@ export function renderPage(p: number, interactive: boolean): HTMLElement {
   const page = h("div", { class: "page", style: { width: mm(G.W), height: mm(G.H) } });
   page.append(renderPhotos(p, G, interactive));
   if (p === 0) {
-    const top = G.M + G.photoH;
+    const top = G.MT + G.photoH;
     page.append(h("div", {
       class: "cover-title",
       style: { left: mm(G.M), top: mm(top), width: mm(G.cw), height: mm(G.H - top - G.M) },
@@ -74,6 +75,7 @@ export function renderPage(p: number, interactive: boolean): HTMLElement {
   } else {
     renderMonth(page, p, G);
   }
+  if (interactive && S.binder) page.append(renderPunchGuide(G.W, G.MT)); // preview only, not exported
   return page;
 }
 
@@ -138,7 +140,7 @@ function placeImg(img: HTMLImageElement, sl: Slot, frameAR: number) {
 
 function renderMonth(page: HTMLElement, p: number, G: Geometry) {
   const S = state.project.settings, m = p - 1, y = +S.year;
-  const top = G.M + G.photoH;
+  const top = G.MT + G.photoH;
   page.append(h("div", {
     class: "mhead",
     style: { left: mm(G.M), top: mm(top), width: mm(G.cw), height: mm(G.headH), paddingTop: mm(5 * G.u) },

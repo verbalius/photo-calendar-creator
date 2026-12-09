@@ -1,7 +1,8 @@
 /* Saints of the day, for the "Every day" mode of the Christian calendar.
  *
- * - greek: Byzantine menologion, one main commemoration per day. The UGCC new calendar keeps
- *   the traditional day/month numbers, now on the Gregorian calendar (St Nicholas = 6 Dec).
+ * - greek / orthodox: Byzantine menologion, one main commemoration per day. Both the UGCC and
+ *   the OCU (new calendar since 2023) keep the traditional day/month numbers, now on the
+ *   Gregorian calendar (St Nicholas = 6 Dec). The list holds only commemorations both share.
  * - roman: General Roman Calendar memorials and feasts (days without one stay empty).
  *
  * Days that already carry a great feast are left out here (the great feast wins).
@@ -594,7 +595,7 @@ const add = (d: Date, days: number) => new Date(d.getTime() + days * 86400000);
 /** Saints of the day for a year (excluding days already taken by great feasts). */
 export function dailySaints(year: number, rite: Rite, lang: string, taken: Set<string>): Feast[] {
   if (rite === "none") return [];
-  const months = data()[rite];
+  const months = data()[rite === "roman" ? "roman" : "greek"];
   const pick = (v: [string, string]) => (lang.startsWith("uk") ? v[1] : v[0]);
   const out: Feast[] = [];
   months.forEach((map, mi) => {

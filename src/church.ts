@@ -4,9 +4,11 @@
  * - "greek": Greek Catholic, "new calendar" as adopted by the Ukrainian Greek
  *   Catholic Church in 2023: fixed feasts on Gregorian dates (Christmas 25 Dec),
  *   while Easter and everything that depends on it follows the Eastern Paschalion.
+ * - "orthodox": Orthodox Church of Ukraine (OCU), which moved to the same New Julian
+ *   calendar on 1 Sept 2023: the same Byzantine great feasts, fasts and Paschalion.
  */
 
-export type Rite = "none" | "roman" | "greek";
+export type Rite = "none" | "roman" | "greek" | "orthodox";
 export interface Feast { date: string; name: string; kind: "feast" | "fast_day" | "saint" }
 export interface Fast { start: string; end: string; name: string }
 export interface ChurchCalendar { easter: string | null; feasts: Feast[]; fasts: Fast[] }
@@ -153,7 +155,7 @@ function greek(year: number): [Raw[], [Date, Date, string][]] {
 
 export function churchCalendar(year: number, rite: Rite, lang = "en"): ChurchCalendar {
   if (rite === "none") return { easter: null, feasts: [], fasts: [] };
-  const [feasts, fasts] = rite === "roman" ? roman(year) : greek(year);
+  const [feasts, fasts] = rite === "roman" ? roman(year) : greek(year); // greek + orthodox share the Byzantine calendar
   return {
     easter: isoDate(rite === "roman" ? westernEaster(year) : easternEaster(year)),
     feasts: feasts
