@@ -21,6 +21,9 @@ let onChange: () => void = () => {};
 export const setChangeHandler = (fn: () => void) => { onChange = fn; };
 const changed = () => { onChange(); saveProject(); };
 
+/** Author credit printed in the bottom margin of every page. */
+const CREDIT = "Designed & developed by Mykola Lev";
+
 // ------------------------------------------------------------------ CSS variables
 
 export function applyPageStyle() {
@@ -75,6 +78,7 @@ export function renderPage(p: number, interactive: boolean): HTMLElement {
   } else {
     renderMonth(page, p, G);
   }
+  page.append(h("div", { class: "credit", style: { right: mm(G.M), bottom: mm(G.M / 2) } }, CREDIT));
   if (interactive && S.binder) page.append(renderPunchGuide(G.W, G.MT)); // preview only, not exported
   return page;
 }

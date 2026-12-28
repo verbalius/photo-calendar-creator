@@ -518,6 +518,9 @@ body.dragging #dropveil { display: flex; }
 .legend .k-bar { width: calc(var(--u)*5mm); height: calc(var(--u)*1mm); }
 .legend b { font-weight: 600; color: #555; }
 
+/* author credit, in the bottom margin of every page */
+.credit { position: absolute; font-size: calc(var(--u) * 2mm); line-height: 1; letter-spacing: .03em; color: #999; white-space: nowrap; pointer-events: none; }
+
 .cover-title { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .cover-title .big { font-size: calc(var(--u) * 26mm); font-weight: 800; letter-spacing: -.03em; line-height: .95; }
 .cover-title .sub { font-size: calc(var(--u) * 6mm); font-weight: 300; color: #777; margin-top: calc(var(--u)*2.5mm); letter-spacing: .04em; }
