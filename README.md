@@ -65,7 +65,6 @@ npm run build      # static site in dist/
 - **Output**:
   - **Print… / Save as PDF**: opens the browser's print dialog with the paper size and zero margins already set. Choosing "Save as PDF" there gives a sharp vector PDF.
   - **Download PDF**: renders each page as an image at 150–300 dpi and downloads the PDF directly.
-- **Credit**: a tiny, faint "Original idea by Mykola Lev" line in the bottom margin of every page, in the preview, print and PDF. The text is `CREDIT` in `src/render.ts`.
 
 Your work is saved automatically in the browser. To start over, use **Remove all photos** or **↻ Auto-arrange**.
 

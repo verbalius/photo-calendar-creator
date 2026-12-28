@@ -22,9 +22,6 @@ let onChange: () => void = () => {};
 export const setChangeHandler = (fn: () => void) => { onChange = fn; };
 const changed = () => { onChange(); saveProject(); };
 
-/** Credit for the original idea, printed in the bottom margin of every page. */
-const CREDIT = "Original idea by Mykola Lev";
-
 // ------------------------------------------------------------------ CSS variables
 
 export function applyPageStyle() {
@@ -79,7 +76,6 @@ export function renderPage(p: number, interactive: boolean): HTMLElement {
   } else {
     renderMonth(page, p, G);
   }
-  page.append(h("div", { class: "credit", style: { right: mm(G.M), bottom: mm(G.M / 2) } }, CREDIT));
   if (interactive && S.binder) page.append(renderPunchGuide(G.W, G.MT)); // preview only, not exported
   return page;
 }
