@@ -64,7 +64,7 @@ npm run build      # static site in dist/
 - **Output**:
   - **Print… / Save as PDF**: opens the browser's print dialog with the paper size and zero margins already set. Choosing "Save as PDF" there gives a sharp vector PDF.
   - **Download PDF**: renders each page as an image at 150–300 dpi and downloads the PDF directly.
-- **Author credit**: a small "Designed & developed by Mykola Lev" line in the bottom margin of every page, in the preview, print and PDF. The text is `CREDIT` in `src/render.ts`.
+- **Credit**: a small "Original idea by Mykola Lev" line in the bottom margin of every page, in the preview, print and PDF. The text is `CREDIT` in `src/render.ts`.
 
 Your work is saved automatically in the browser. To start over, use **Remove all photos** or **↻ Auto-arrange**.
 
@@ -104,10 +104,10 @@ thumbs/<id>.jpg     small previews
 
 ## License
 
-Copyright © 2026 verbalius.
+Copyright © 2026 Mykola Lev (verbalius). Original idea by Mykola Lev.
 
-Photo Calendar Creator is free software under the **GNU Affero General Public License v3.0** — see [LICENSE](LICENSE).
+Photo Calendar Creator is **source-available for noncommercial use only**, under the **PolyForm Noncommercial License 1.0.0** — see [LICENSE](LICENSE).
 
-In short: you may use, study, change and share it, including commercially, but any copy or modified version — **also one you only run as a website** — must stay under AGPL-3.0 and its full source code must be made available to its users. Nobody can turn it into a closed, proprietary product.
+In short: you may use, study, change and share it for noncommercial purposes, such as making a calendar for yourself or your family. You may **not** sell it, repackage it into a paid product or service, or otherwise use it commercially. Anyone you pass a copy to must also get the license terms and its `Required Notice` lines. For commercial use, ask the author for a separate license.
 
 Third-party libraries and fonts keep their own licenses: MIT, ISC and Apache-2.0 for the libraries, SIL OFL-1.1 for the fonts; the holiday data in `date-holidays` is CC BY-SA 4.0.

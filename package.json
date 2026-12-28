@@ -1,7 +1,7 @@
 {
   "name": "family-calendar-creator",
   "private": true,
-  "license": "AGPL-3.0-only",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "version": "2.0.0",
   "type": "module",
   "scripts": {

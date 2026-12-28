@@ -21,8 +21,8 @@ let onChange: () => void = () => {};
 export const setChangeHandler = (fn: () => void) => { onChange = fn; };
 const changed = () => { onChange(); saveProject(); };
 
-/** Author credit printed in the bottom margin of every page. */
-const CREDIT = "Designed & developed by Mykola Lev";
+/** Credit for the original idea, printed in the bottom margin of every page. */
+const CREDIT = "Original idea by Mykola Lev";
 
 // ------------------------------------------------------------------ CSS variables
 
