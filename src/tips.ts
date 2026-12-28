@@ -2,7 +2,10 @@
  * Texts are looked up by selector at hover time, so buttons that are re-rendered
  * (holiday types, colours, page tools) need no extra wiring. */
 
-const CATEGORY_TIPS: Record<string, string> = {
+import { t } from "./i18n";
+import type { Key } from "./i18n";
+
+const CATEGORY_TIPS: Record<string, Key> = {
   public: "Official public holidays — days off for everyone. Shown in the holiday colour.",
   bank: "Bank holidays — banks and some offices close; most people still work.",
   school: "School holidays — schools are closed; not a general day off.",
@@ -10,14 +13,37 @@ const CATEGORY_TIPS: Record<string, string> = {
   observance: "Observances — commemorative days and notable dates; not days off.",
 };
 
-const TIPS: [string, string | ((el: HTMLElement) => string | undefined)][] = [
+const COLOUR_TIPS: Record<string, Key> = {
+  holiday: "{colour} for public holidays",
+  feast: "{colour} for church feasts",
+  fast: "{colour} for fasting days",
+  weekend: "{colour} for weekends",
+};
+const FONT_TIPS: Record<string, Key> = {
+  "Inter": "Inter — clean modern sans-serif.",
+  "JetBrains Mono": "JetBrains Mono — monospaced, technical look.",
+  "Liberation Sans": "Liberation Sans — Arial-compatible sans-serif.",
+  "Liberation Serif": "Liberation Serif — Times-compatible serif.",
+  "Liberation Mono": "Liberation Mono — Courier-compatible monospace.",
+};
+const TOOL_TIPS: Record<string, Key> = {
+  prev: "Previous layout for this page's frames.",
+  next: "Next layout: change how the frames are arranged.",
+  add: "Add a frame to this page (up to 4).",
+  remove: "Remove the last frame from this page.",
+  fit: "Pick the frame layout that crops these photos the least.",
+};
+const tipFrom = (tips: Record<string, Key>, id = "") => (id in tips ? t(tips[id]) : undefined);
+
+/** A key is translated when shown; a function returns text that is already translated. */
+const TIPS: [string, Key | ((el: HTMLElement) => string | undefined)][] = [
   // photos
   ["label:has(#file)", "Choose picture files (JPEG, PNG, HEIC…). They stay in this browser and are never uploaded."],
   ["label:has(#folder)", "Pick a whole folder; every picture in it is added."],
   ["#auto", "Re-place all pictures automatically: each goes to the month it was taken, and frame shapes are chosen to crop as little as possible. Your manual changes are replaced."],
   ["#samples", "Add generated sample pictures to try the app without your own photos."],
   ["#clear", "Remove every picture from this browser and empty all frames."],
-  [".thumb", el => `${label(el)}\n\nDrag onto a frame to place it, or click a frame and then this picture. The badge shows how many times it is used; outlined = unused.`],
+  [".thumb", el => `${label(el)}\n\n${t("Drag onto a frame to place it, or click a frame and then this picture. The badge shows how many times it is used; outlined = unused.")}`],
   // calendar
   ["#year-prev", "Previous year"],
   ["#year-next", "Next year"],
@@ -28,8 +54,8 @@ const TIPS: [string, string | ((el: HTMLElement) => string | undefined)][] = [
   ["#weekstart button[data-v='1']", "Weeks start on Monday (ISO, most of Europe)."],
   ["#weekstart button[data-v='0']", "Weeks start on Sunday (US style)."],
   ["#categories .chip", el => {
-    const t = CATEGORY_TIPS[el.textContent?.trim().toLowerCase() || ""];
-    return t ? t + (el.classList.contains("on") ? " Click to hide." : " Click to show.") : undefined;
+    const tip = CATEGORY_TIPS[el.dataset.v || ""];
+    return tip ? `${t(tip)} ${el.classList.contains("on") ? t("Click to hide.") : t("Click to show.")}` : undefined;
   }],
   // church
   ["#rite button[data-v='none']", "Don't show church feasts or fasts."],
@@ -39,17 +65,11 @@ const TIPS: [string, string | ((el: HTMLElement) => string | undefined)][] = [
   ["#churchDetail button[data-v='great']", "Only the great feasts (Easter, Christmas, Theophany, the twelve great feasts…)."],
   ["#churchDetail button[data-v='daily']", "Also a saint or commemoration on every day, in small text."],
   [".colour-row button", el => {
-    const role = { holiday: "public holidays", feast: "church feasts", fast: "fasting days", weekend: "weekends" }[el.dataset.role || ""];
-    return role ? `${label(el)} for ${role}` : undefined;
+    const tip = COLOUR_TIPS[el.dataset.role || ""];
+    return tip ? t(tip, { colour: label(el) }) : undefined;
   }],
   // typography
-  ["#font button", el => ({
-    "Inter": "Inter — clean modern sans-serif.",
-    "JetBrains Mono": "JetBrains Mono — monospaced, technical look.",
-    "Liberation Sans": "Liberation Sans — Arial-compatible sans-serif.",
-    "Liberation Serif": "Liberation Serif — Times-compatible serif.",
-    "Liberation Mono": "Liberation Mono — Courier-compatible monospace.",
-  } as Record<string, string>)[el.dataset.v || ""]],
+  ["#font button", el => tipFrom(FONT_TIPS, el.dataset.v)],
   // layout
   ["#paper", "Page size for printing and PDF. Pages are portrait, one month per page."],
   ["#ratio", "How much of each page is photos; the rest is the month grid."],
@@ -64,6 +84,7 @@ const TIPS: [string, string | ((el: HTMLElement) => string | undefined)][] = [
   ["label:has(#substitutes)", "When a holiday falls on a weekend, show the moved day off (перенесено) on the next working day."],
   // top bar
   ["#build", "App version, the commit it was built from (opens on GitHub) and the build date."],
+  ["#ui-lang button", "Interface language. The language printed on the calendar is set separately, under Calendar."],
   ["#theme button[data-v='light']", "Light theme"],
   ["#theme button[data-v='auto']", "Automatic — follow the system's light or dark setting"],
   ["#theme button[data-v='dark']", "Dark theme. Calendar pages stay white, as they print."],
@@ -75,15 +96,7 @@ const TIPS: [string, string | ((el: HTMLElement) => string | undefined)][] = [
   ["#pdf", "Render every page to images and download one PDF file."],
   ["#dpi", "Resolution of Download PDF: higher is sharper but larger."],
   // page tools
-  [".page-tools button", el => {
-    const t = el.textContent?.trim() || "";
-    if (t.startsWith("◀") || t === "◀") return "Previous layout for this page's frames.";
-    if (t.startsWith("layout")) return "Next layout: change how the frames are arranged.";
-    if (t.startsWith("+")) return "Add a frame to this page (up to 4).";
-    if (t.startsWith("−")) return "Remove the last frame from this page.";
-    if (t === "fit") return "Pick the frame layout that crops these photos the least.";
-    return label(el) || undefined;
-  }],
+  [".page-tools button", el => tipFrom(TOOL_TIPS, el.dataset.tool)],
 ];
 
 /** Native `title` text, moved aside so the browser's own tooltip does not double up. */
@@ -101,11 +114,11 @@ export function setupTooltips() {
   let timer = 0, current: HTMLElement | null = null;
 
   const textFor = (el: Element): [HTMLElement, string] | null => {
-    for (const [sel, t] of TIPS) {
+    for (const [sel, tip] of TIPS) {
       const target = el.closest<HTMLElement>(sel);
       if (!target) continue;
       stripTitles(target);
-      const text = typeof t === "function" ? t(target) : t;
+      const text = typeof tip === "function" ? tip(target) : t(tip);
       if (text) return [target, text];
     }
     return null;

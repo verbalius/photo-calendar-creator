@@ -1,4 +1,5 @@
 import { get, set } from "idb-keyval";
+import { t } from "./i18n";
 import type { Rite } from "./church";
 import type { Category } from "./holidays";
 
@@ -94,10 +95,10 @@ let onSaved: ((s: string) => void) | null = null;
 export const setSaveListener = (fn: (s: string) => void) => { onSaved = fn; };
 
 export function saveProject() {
-  onSaved?.("saving…");
+  onSaved?.(t("saving…"));
   clearTimeout(timer);
   timer = window.setTimeout(async () => {
     await set(PROJECT_KEY, structuredClone(state.project));
-    onSaved?.("saved");
+    onSaved?.(t("saved"));
   }, 400);
 }

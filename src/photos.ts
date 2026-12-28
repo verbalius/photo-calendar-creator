@@ -1,6 +1,7 @@
 /* Importing pictures. Everything stays in this browser (IndexedDB); nothing is uploaded. */
 
 import { del, delMany, get, getMany, set, setMany } from "idb-keyval";
+import { t } from "./i18n";
 import { state } from "./state";
 import type { Photo, PhotoMeta } from "./state";
 
@@ -193,7 +194,7 @@ export async function makeSamplePhotos(count = 19): Promise<File[]> {
     ctx.globalAlpha = 1;
     ctx.fillStyle = "rgba(255,255,255,.85)";
     ctx.font = `600 ${Math.round(h / 14)}px Inter, sans-serif`;
-    ctx.fillText(`Sample ${i + 1}`, w * 0.05, h * 0.92);
+    ctx.fillText(t("Sample {n}", { n: i + 1 }), w * 0.05, h * 0.92);
     const blob = await c.convertToBlob({ type: "image/jpeg", quality: 0.85 });
     // Spread "taken" dates over the year via lastModified (no EXIF in canvas output).
     const lastModified = new Date(year, i % 12, 10 + (i % 15)).getTime();

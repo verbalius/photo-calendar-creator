@@ -37,12 +37,12 @@ const allowedLang = (l: string) => !BLOCKED_LANGS.has(l.split("-")[0].toLowerCas
 let modP: Promise<typeof HolidaysType> | null = null;
 const lib = () => (modP ??= import("date-holidays").then(m => m.default));
 
-/** Offered countries, named in English (the interface language). `keep` is always included (a saved choice). */
-export async function listCountries(keep?: string): Promise<Country[]> {
+/** Offered countries, named and sorted in the interface language. `keep` is always included (a saved choice). */
+export async function listCountries(uiLang: string, keep?: string): Promise<Country[]> {
   const Holidays = await lib();
   const covered = new Holidays().getCountries("en") as Record<string, string>;
   let display: Intl.DisplayNames | null = null;
-  try { display = new Intl.DisplayNames(["en"], { type: "region" }); } catch { /* old browser */ }
+  try { display = new Intl.DisplayNames([uiLang], { type: "region" }); } catch { /* old browser */ }
   const nameOf = (code: string) => display?.of(code) || covered[code] || code;
   const out: Country[] = [];
   for (const group of ["europe", "other"] as const)
@@ -50,7 +50,7 @@ export async function listCountries(keep?: string): Promise<Country[]> {
       if (code in covered || code === "UA") out.push({ code, name: nameOf(code), group });
   if (keep && !BLOCKED_COUNTRIES.has(keep) && !out.some(c => c.code === keep) && keep in covered)
     out.push({ code: keep, name: nameOf(keep), group: "other" });
-  return out.sort((a, b) => a.name.localeCompare(b.name, "en"));
+  return out.sort((a, b) => a.name.localeCompare(b.name, uiLang));
 }
 
 export async function listRegions(country: string): Promise<Region[]> {

@@ -19,6 +19,8 @@ import "@fontsource/cousine/400.css";
 import "@fontsource/cousine/700.css";
 import "./style.css";
 
+import { setUiLang, t, translateStatic, uiLang } from "./i18n";
+import type { Key, UiLang } from "./i18n";
 import { churchCalendar } from "./church";
 import type { Feast } from "./church";
 import { $, $$, h } from "./dom";
@@ -98,14 +100,14 @@ function renderTray() {
     const n = u.get(m.id) || 0;
     return h("div", {
       class: "thumb" + (n ? "" : " unused"), draggable: true,
-      title: `${m.name}\n${m.w}×${m.h}\n${m.dated ? "taken" : "file date"} ${m.taken}`,
+      title: `${m.name}\n${m.w}×${m.h}\n${m.dated ? t("taken") : t("file date")} ${m.taken}`,
       ondragstart: (e: DragEvent) => { e.dataTransfer!.setData("text/x-photo", m.id); e.dataTransfer!.effectAllowed = "copy"; },
-      onclick: () => selected ? placePhoto(selected.p, selected.s, m.id) : status("Select a frame first (click it), then a photo."),
+      onclick: () => selected ? placePhoto(selected.p, selected.s, m.id) : status(t("Select a frame first (click it), then a photo.")),
     },
     h("img", { src: m.thumbUrl, loading: "lazy", alt: "" }),
-    h("span", { class: "badge" }, n ? "×" + n : "unused"),
+    h("span", { class: "badge" }, n ? "×" + n : t("unused")),
     h("button", {
-      class: "del", title: "Remove this photo",
+      class: "del", title: t("Remove this photo"),
       onclick: async (e: Event) => {
         e.stopPropagation();
         await removePhoto(m.id);
@@ -122,16 +124,16 @@ function renderReco(u: Map<string, number>) {
   const unused = [...state.photos.keys()].filter(k => !u.has(k)).length;
   let line: HTMLElement;
   const perMonth = Math.min(4, Math.floor(Math.max(0, n - 1) / 12));
-  if (n === 0) line = h("div", { class: "warn" }, `No pictures yet — add ${RECOMMEND.best} for the best result (or try the samples).`);
-  else if (n < RECOMMEND.minimum) line = h("div", { class: "warn" }, `Only ${n} — some pictures are reused. Add ${RECOMMEND.minimum - n} more for one per month, or ${RECOMMEND.best - n} for the best result.`);
-  else if (n > RECOMMEND.maximum) line = h("div", { class: "warn" }, `${n} is more than fits (${RECOMMEND.maximum}); ${unused} unused — pick your favourites.`);
-  else if (n === RECOMMEND.best) line = h("div", { class: "ok" }, `${n} pictures — perfect: cover + 4 on every month.`);
+  if (n === 0) line = h("div", { class: "warn" }, t("No pictures yet — add {best} for the best result (or try the samples).", { best: RECOMMEND.best }));
+  else if (n < RECOMMEND.minimum) line = h("div", { class: "warn" }, t("Only {n} — some pictures are reused. Add {toMin} more for one per month, or {toBest} for the best result.", { n, toMin: RECOMMEND.minimum - n, toBest: RECOMMEND.best - n }));
+  else if (n > RECOMMEND.maximum) line = h("div", { class: "warn" }, t("{n} is more than fits ({max}); {unused} unused — pick your favourites.", { n, max: RECOMMEND.maximum, unused }));
+  else if (n === RECOMMEND.best) line = h("div", { class: "ok" }, t("{n} pictures — perfect: cover + 4 on every month.", { n }));
   else line = h("div", { class: "ok" },
-    `${n} pictures — about ${perMonth || 1} per month. Add ${RECOMMEND.best - n} more for 4 on every month.`
-    + (unused ? ` ${unused} unused.` : ""));
+    t("{n} pictures — about {perMonth} per month. Add {toBest} more for 4 on every month.", { n, perMonth: perMonth || 1, toBest: RECOMMEND.best - n })
+    + (unused ? " " + t("{unused} unused.", { unused }) : ""));
   $("#reco").replaceChildren(
-    h("div", {}, "Best: ", h("b", {}, RECOMMEND.best), " pictures — cover + ", h("b", {}, 4), " per month. Minimum ",
-      h("b", {}, RECOMMEND.minimum), " (1 per month)."),
+    h("div", {}, t("Best:"), " ", h("b", {}, RECOMMEND.best), ` ${t("pictures — cover +")} `, h("b", {}, 4), ` ${t("per month. Minimum")} `,
+      h("b", {}, RECOMMEND.minimum), " ", t("(1 per month).")),
     line);
 }
 
@@ -149,11 +151,11 @@ async function addFiles(files: File[]) {
   if (!files.length) return;
   const hadPhotos = state.photos.size > 0;
   const prog = $("#progress");
-  const { added, failed } = await importFiles(files, (d, t) => { prog.textContent = d < t ? `Importing ${d + 1} / ${t}…` : ""; });
-  prog.textContent = failed.length ? `Could not read: ${failed.join(", ")}` : "";
+  const { added, failed } = await importFiles(files, (d, n) => { prog.textContent = d < n ? t("Importing {i} / {n}…", { i: d + 1, n }) : ""; });
+  prog.textContent = failed.length ? t("Could not read: {names}", { names: failed.join(", ") }) : "";
   if (!added) return render();
   const empty = state.project.pages.every(pg => pg.slots.every(s => !s.photo));
-  if (!hadPhotos || empty || confirm(`${added} photo(s) added. Re-arrange all pages automatically?\n(Cancel keeps your layout; new photos wait in the tray.)`)) {
+  if (!hadPhotos || empty || confirm(t("{n} photo(s) added. Re-arrange all pages automatically?\n(Cancel keeps your layout; new photos wait in the tray.)", { n: added }))) {
     autoArrange();
   }
   render(); saveProject();
@@ -177,16 +179,16 @@ function bindPhotoInputs() {
     addFiles([...(e.dataTransfer?.files || [])]);
   });
   $("#samples").addEventListener("click", async () => {
-    $("#progress").textContent = "Creating sample pictures…";
+    $("#progress").textContent = t("Creating sample pictures…");
     addFiles(await makeSamplePhotos());
   });
   $("#clear").addEventListener("click", async () => {
-    if (!confirm("Remove all photos from this browser?")) return;
+    if (!confirm(t("Remove all photos from this browser?"))) return;
     await removeAllPhotos();
     autoArrange(); render(); saveProject();
   });
   $("#auto").addEventListener("click", () => {
-    if (confirm("Re-arrange all photos automatically? Your manual changes will be replaced.")) {
+    if (confirm(t("Re-arrange all photos automatically? Your manual changes will be replaced."))) {
       setSelected(null); autoArrange(); render(); saveProject();
     }
   });
@@ -194,30 +196,37 @@ function bindPhotoInputs() {
 
 // ------------------------------------------------------------------ settings panel
 
+const CATEGORY_LABELS: Record<Category, Key> = {
+  public: "Public", bank: "Bank", school: "School", optional: "Optional", observance: "Observance",
+};
+
+/** Change a button's or paragraph's text but keep its text node, which translateStatic() updates. */
+const setText = (el: HTMLElement, text: string) => { el.firstChild!.nodeValue = text; };
+
 async function bindSettings() {
   const countrySel = $<HTMLSelectElement>("#country");
   const fillCountries = async () => {
-    const list = await listCountries(S().country);
+    const list = await listCountries(uiLang, S().country);
     const group = (g: string, label: string) => h("optgroup", { label },
       list.filter(c => c.group === g).map(c => h("option", { value: c.code }, c.name)));
-    countrySel.replaceChildren(group("europe", "Europe"), group("other", "Other"));
+    countrySel.replaceChildren(group("europe", t("Europe")), group("other", t("Other")));
     countrySel.value = S().country;
   };
   const fillRegions = async () => {
     const regions = await listRegions(S().country);
     $("#region-wrap").style.display = regions.length ? "" : "none";
-    $("#region").replaceChildren(h("option", { value: "" }, "— whole country —"), ...regions.map(r => h("option", { value: r.code }, r.name)));
+    $("#region").replaceChildren(h("option", { value: "" }, t("— whole country —")), ...regions.map(r => h("option", { value: r.code }, r.name)));
     $<HTMLSelectElement>("#region").value = S().region || "";
   };
   const renderCats = () => {
     $("#categories").replaceChildren(...CATEGORIES.map(c => h("button", {
-      class: "chip" + (S().categories.includes(c) ? " on" : ""),
+      class: "chip" + (S().categories.includes(c) ? " on" : ""), "data-v": c,
       onclick: () => {
         const cats = S().categories;
         S().categories = cats.includes(c) ? cats.filter(x => x !== c) : [...cats, c];
         renderCats(); refetch();
       },
-    }, c)));
+    }, t(CATEGORY_LABELS[c]))));
   };
   const segs: [string, () => string][] = [
     ["#weekstart", () => String(S().weekStart)], ["#rite", () => S().rite],
@@ -230,8 +239,8 @@ async function bindSettings() {
     const v = (id: string, val: string | number) => { $<HTMLInputElement>(id).value = String(val); };
     v("#year", s.year); v("#lang", s.lang); v("#paper", s.paper);
     v("#ratio", s.ratio); $("#ratio-v").textContent = s.ratio + "%";
-    v("#gap", s.gap); $("#gap-v").textContent = s.gap + " mm";
-    v("#radius", s.radius); $("#radius-v").textContent = s.radius + " mm";
+    v("#gap", s.gap); $("#gap-v").textContent = t("{n} mm", { n: s.gap.toLocaleString(uiLang) });
+    v("#radius", s.radius); $("#radius-v").textContent = t("{n} mm", { n: s.radius.toLocaleString(uiLang) });
     $<HTMLInputElement>("#cover").checked = s.cover; v("#title", s.title);
     $<HTMLInputElement>("#names").checked = s.names; $<HTMLInputElement>("#binder").checked = s.binder; $<HTMLInputElement>("#substitutes").checked = s.substitutes;
     $$<HTMLButtonElement>("#colours button").forEach(b => b.classList.toggle("on", s.colors[b.dataset.role as keyof Settings["colors"]] === b.dataset.v));
@@ -267,13 +276,28 @@ async function bindSettings() {
   seg("#font", v => { S().font = v as FontName; });
   on("#substitutes", "change", e => { S().substitutes = e.target.checked; refetch(); });
   // Each role picks one colour from the fixed 16-colour set.
-  $("#colours").replaceChildren(...ROLES.map(r => h("div", { class: "colour-row" },
-    h("span", {}, r.label),
+  const renderColours = () => $("#colours").replaceChildren(...ROLES.map(r => h("div", { class: "colour-row" },
+    h("span", {}, t(r.label)),
     h("div", { class: "dots" }, COLOURS.map(c => h("button", {
-      "data-role": r.id, "data-v": c.hex, title: c.name, style: { background: c.hex },
+      "data-role": r.id, "data-v": c.hex, title: t(c.name), "aria-label": t(c.name), style: { background: c.hex },
       onclick: () => { S().colors[r.id] = c.hex; sync(); applyPageStyle(); saveProject(); },
     }))))));
+  renderColours();
   sync(); // mark the current colours now that the squares exist
+
+  const syncUiLang = () => $$<HTMLButtonElement>("#ui-lang button").forEach(b => {
+    b.classList.toggle("on", b.dataset.v === uiLang);
+    b.setAttribute("aria-checked", String(b.dataset.v === uiLang));
+  });
+  $$<HTMLButtonElement>("#ui-lang button").forEach(b => b.addEventListener("click", async () => {
+    setUiLang(b.dataset.v as UiLang);
+    syncUiLang();
+    $("#save-state").textContent = "";
+    showBuildInfo(); renderCats(); renderColours();
+    await fillCountries(); await fillRegions();
+    sync(); render();
+  }));
+  syncUiLang();
   on("#paper", "change", e => { S().paper = e.target.value as PaperName; changed(); });
   on("#ratio", "input", e => { S().ratio = +e.target.value; changed(); });
   on("#gap", "input", e => { S().gap = +e.target.value; changed(); });
@@ -291,15 +315,15 @@ async function bindSettings() {
   const pdfBtn = $<HTMLButtonElement>("#pdf");
   pdfBtn.addEventListener("click", async () => {
     pdfBtn.disabled = true;
-    const msg = $("#pdf-msg"), old = msg.textContent;
+    const msg = $("#pdf-msg");
     try {
-      await downloadPdf(+$<HTMLSelectElement>("#dpi").value, (d, t) => { pdfBtn.textContent = d < t ? `Rendering ${d + 1} / ${t}…` : "Saving…"; });
-      msg.textContent = old;
+      await downloadPdf(+$<HTMLSelectElement>("#dpi").value, (d, n) => setText(pdfBtn, d < n ? t("Rendering {i} / {n}…", { i: d + 1, n }) : t("Saving…")));
+      setText(msg, t("Print gives the sharpest PDF: choose “Save as PDF” as the printer and margins “None”. Download PDF renders pages as images at the chosen dpi."));
     } catch (e) {
       console.error(e);
-      msg.textContent = "PDF download failed: " + (e as Error).message + " — use Print → Save as PDF instead.";
+      setText(msg, t("PDF download failed: {error} — use Print → Save as PDF instead.", { error: (e as Error).message }));
     } finally {
-      pdfBtn.disabled = false; pdfBtn.textContent = "⬇ Download PDF";
+      pdfBtn.disabled = false; setText(pdfBtn, t("Download PDF"));
     }
   });
 
@@ -326,6 +350,7 @@ async function bindSettings() {
 // ------------------------------------------------------------------ boot
 
 async function boot() {
+  translateStatic();
   bindProjectFile();
   bindTheme();
   showBuildInfo();
@@ -360,7 +385,7 @@ async function boot() {
 
 boot().catch(e => {
   console.error(e);
-  document.body.prepend(h("pre", { style: { color: "red", padding: "20px" } }, "Failed to start: " + (e as Error).message));
+  document.body.prepend(h("pre", { style: { color: "red", padding: "20px" } }, t("Failed to start: {error}", { error: (e as Error).message })));
 });
 
 // ------------------------------------------------------------------ project file (.zip)
@@ -369,9 +394,9 @@ function bindProjectFile() {
   const saveBtn = $<HTMLButtonElement>("#save-project");
   saveBtn.addEventListener("click", async () => {
     saveBtn.disabled = true;
-    status("packing project…");
-    try { status(`saved ${await saveProjectFile()}`); }
-    catch (err) { console.error(err); status("could not save the project"); }
+    status(t("packing project…"));
+    try { status(t("saved {name}", { name: await saveProjectFile() })); }
+    catch (err) { console.error(err); status(t("could not save the project")); }
     finally { saveBtn.disabled = false; }
   });
   const input = $<HTMLInputElement>("#open-file");
@@ -379,10 +404,10 @@ function bindProjectFile() {
     const file = input.files?.[0];
     input.value = "";
     if (!file) return;
-    if (state.photos.size && !confirm(`Open "${file.name}"?\n\nThis replaces the current calendar and its pictures in this browser. Save the current one first if you want to keep it.`)) return;
-    status("opening project…");
+    if (state.photos.size && !confirm(t("Open \"{name}\"?\n\nThis replaces the current calendar and its pictures in this browser. Save the current one first if you want to keep it.", { name: file.name }))) return;
+    status(t("opening project…"));
     try { await openProjectFile(file); }
-    catch (err) { alert((err as Error).message || "Could not open the project."); status("could not open the project"); }
+    catch (err) { alert((err as Error).message || t("Could not open the project.")); status(t("could not open the project")); }
   });
 }
 
@@ -415,7 +440,7 @@ function showBuildInfo() {
     `v${__APP_VERSION__} · `,
     sha === "dev" ? short : h("a", {
       href: `https://github.com/verbalius/photo-calendar-creator/commit/${sha}`, target: "_blank", rel: "noopener",
-      title: __BUILD_DIRTY__ ? `${sha}\nbuilt with uncommitted changes` : sha,
+      title: __BUILD_DIRTY__ ? `${sha}\n${t("built with uncommitted changes")}` : sha,
     }, short),
     ` · ${__BUILD_DATE__}`,
   );

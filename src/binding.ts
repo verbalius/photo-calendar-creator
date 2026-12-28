@@ -3,6 +3,8 @@
  * top margin for the punched holes and the half-moon hanger cut-out. In the preview grey
  * holes and the cut-out outline show where they go; it is never printed or exported. Sizes are real mm. */
 
+import { t } from "./i18n";
+
 const NS = "http://www.w3.org/2000/svg";
 const HOLE_Y = 5;          // centre of the punched holes, from the paper edge
 const HOLE = 4;            // square hole side
@@ -20,7 +22,7 @@ function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, 
 export function renderPunchGuide(W: number, MT: number): SVGSVGElement {
   const svg = el("svg", {
     class: "punch-guide", viewBox: `0 0 ${W} ${MT}`, width: `${W}mm`, height: `${MT}mm`,
-    "aria-label": "Binder area: punched holes and hanger cut-out",
+    "aria-label": t("Binder area: punched holes and hanger cut-out"),
   });
   const cx = W / 2, edge = 6; // holes stop ~6 mm from the sides
   // hover target: the whole margin band

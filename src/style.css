@@ -81,12 +81,16 @@ button, input, select, textarea, option { font-family: inherit; }
   box-shadow: var(--sh-2);
 }
 .brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-.brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+.brand h1 { flex: none; margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
 .project-actions { display: flex; gap: 6px; margin-right: auto; }
 .btn.quiet { background: transparent; border-color: transparent; box-shadow: none; color: var(--text-2); padding: 0 10px; }
 .btn.quiet:hover { background: var(--surface-glass); border-color: var(--line-strong); color: var(--text); box-shadow: none; }
 .muted { color: var(--muted); font-size: 12px; font-weight: 400; }
+#save-state { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top-actions { display: flex; align-items: center; gap: 8px; }
+/* narrower windows: Open / Save project become icons (tooltips explain them), then the bar wraps */
+@media (max-width: 1400px) { .btn.quiet { font-size: 0; gap: 0; } }
+@media (max-width: 1160px) { .topbar, .top-actions { flex-wrap: wrap; row-gap: 8px; } }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: var(--h-control);
@@ -122,6 +126,7 @@ button, input, select, textarea, option { font-family: inherit; }
 }
 .theme-switch button:hover:not(.on) { color: var(--text); background: var(--surface-glass); }
 .theme-switch button.on { background: var(--field); color: var(--text); }
+#ui-lang button { width: auto; padding: 0 8px; font: 600 12px/1 Inter, sans-serif; }
 .fit-btn {
   height: 24px; padding: 0 9px; margin-right: -6px; border: 1px solid var(--line-strong); border-radius: var(--r-sm);
   background: var(--surface); font: 600 12px Inter, sans-serif; color: var(--text-2); cursor: pointer;
@@ -142,9 +147,11 @@ button.link:hover { color: var(--danger); }
 #pages:empty::before {
   content: "Loading calendar…"; margin-top: 30vh; color: var(--muted); font-size: 15px;
 }
+:root[lang="uk"] #pages:empty::before { content: "Завантаження календаря…"; }
 .page-wrap { display: flex; flex-direction: column; align-items: center; }
 .page-tools {
-  display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted); margin-bottom: 10px;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; align-items: center; white-space: nowrap;
+  font-size: 12.5px; color: var(--muted); margin-bottom: 10px;
   padding: 4px 4px 4px 12px; background: var(--surface-glass); border: 1px solid var(--line); border-radius: var(--r-md);
 }
 .page-tools b { text-transform: capitalize; color: var(--text); font-weight: 600; }
@@ -256,7 +263,7 @@ select.pill-input {
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
   height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer;
-  font: 500 12.5px Inter, sans-serif; color: var(--text-2); text-transform: capitalize; transition: all .15s;
+  font: 500 12.5px Inter, sans-serif; color: var(--text-2); transition: all .15s;
 }
 .chip:hover { border-color: var(--line-hover); color: var(--text); }
 .chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-dark); }
@@ -519,7 +526,7 @@ body.dragging #dropveil { display: flex; }
 .legend b { font-weight: 600; color: #555; }
 
 /* original-idea credit, in the bottom margin of every page */
-.credit { position: absolute; font-size: calc(var(--u) * 2mm); line-height: 1; letter-spacing: .03em; color: #999; white-space: nowrap; pointer-events: none; }
+.credit { position: absolute; font-size: calc(var(--u) * 1.6mm); line-height: 1; letter-spacing: .03em; color: #ccc; white-space: nowrap; pointer-events: none; }
 
 .cover-title { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .cover-title .big { font-size: calc(var(--u) * 26mm); font-weight: 800; letter-spacing: -.03em; line-height: .95; }

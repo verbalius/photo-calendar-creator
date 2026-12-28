@@ -42,12 +42,13 @@ npm run build      # static site in dist/
   - Above each page, use **layout ◀ ▶**, **+ / − frame** and **fit**.
 - **Public holidays** come from [`date-holidays`](https://github.com/commenthol/date-holidays), with names in your chosen language where the data has them. They are shown in **red**.
   - Countries offered: all of Europe (44) plus the US, Canada, Australia, New Zealand, Brazil, Argentina, Mexico, Israel and Türkiye — edit `COUNTRY_GROUPS` in `src/holidays.ts` to change the list.
-  - Country, region and language names are shown in English; the chosen language sets the calendar text.
+  - The calendar language sets the text printed on the calendar. Country names follow the interface language; region names are in English.
   - Languages: Ukrainian, English, German, French, Italian, Spanish, Polish, Romanian, Dutch and Portuguese.
   - **Ukraine** uses its own list in `src/ukraine.ts`, taken from the Labour Code of Ukraine, Article 73 (2023 version), because the `date-holidays` data for Ukraine is outdated (it lists 2 January and 9 May). Moved days off are labelled "перенесено". They are off by default, because under martial law holidays stay working days.
   - Russia and Belarus, and the Russian and Belarusian languages, are not offered.
   - Choose which categories to show: public, bank, school, optional, observance.
   - **Moved days off** (an extra day off when a holiday falls on a weekend; «перенесено») can be turned on or off.
+- **Interface language**: Ukrainian or English, switched with **УКР / EN** in the top bar. The first visit follows the browser's language. All interface text is in `src/i18n.ts`, keyed by the English text; a string used in code without a translation fails `npm run build`.
 - **Default locality: Ukraine.** Ukrainian holidays and names, Monday first, Greek Catholic calendar.
 - **Christian holidays** are optional. Church feasts show in **pink**, fasting periods get a **purple** tint and bar, and single fast days get a purple dot.
   - Choose **Great feasts only**, or **Every day**, which adds the saint of the day from a built-in list (`src/saints.ts`): the Byzantine menologion for Greek Catholic and Orthodox, and the General Roman Calendar memorials for Roman Catholic. Names are in Ukrainian or English. The list was compiled by hand, so it is worth a proofread for local customs.
@@ -64,7 +65,7 @@ npm run build      # static site in dist/
 - **Output**:
   - **Print… / Save as PDF**: opens the browser's print dialog with the paper size and zero margins already set. Choosing "Save as PDF" there gives a sharp vector PDF.
   - **Download PDF**: renders each page as an image at 150–300 dpi and downloads the PDF directly.
-- **Credit**: a small "Original idea by Mykola Lev" line in the bottom margin of every page, in the preview, print and PDF. The text is `CREDIT` in `src/render.ts`.
+- **Credit**: a tiny, faint "Original idea by Mykola Lev" line in the bottom margin of every page, in the preview, print and PDF. The text is `CREDIT` in `src/render.ts`.
 
 Your work is saved automatically in the browser. To start over, use **Remove all photos** or **↻ Auto-arrange**.
 

@@ -7,6 +7,7 @@
 import { strFromU8, strToU8, unzip, zip } from "fflate";
 import type { Zippable } from "fflate";
 import { getMany, set, setMany } from "idb-keyval";
+import { t } from "./i18n";
 import { removeAllPhotos } from "./photos";
 import { state } from "./state";
 import type { PhotoMeta, Project } from "./state";
@@ -67,16 +68,16 @@ export async function saveProjectFile(): Promise<string> {
 export async function openProjectFile(file: File): Promise<void> {
   let entries: Record<string, Uint8Array>;
   try { entries = await unzipAsync(new Uint8Array(await file.arrayBuffer())); }
-  catch { throw new Error("This file is not a .zip archive."); }
+  catch { throw new Error(t("This file is not a .zip archive.")); }
 
   const json = entries["project.json"];
-  if (!json) throw new Error("No project.json inside — this zip was not saved by Photo Calendar Creator.");
+  if (!json) throw new Error(t("No project.json inside — this zip was not saved by Photo Calendar Creator."));
   let doc: ProjectFile;
   try { doc = JSON.parse(strFromU8(json)); }
-  catch { throw new Error("project.json is damaged."); }
+  catch { throw new Error(t("project.json is damaged.")); }
   if (doc.format !== FORMAT || !doc.project?.settings || !Array.isArray(doc.project.pages))
-    throw new Error("project.json is not a Photo Calendar Creator project.");
-  if (doc.version > VERSION) throw new Error("This project was saved by a newer version of the app.");
+    throw new Error(t("project.json is not a Photo Calendar Creator project."));
+  if (doc.version > VERSION) throw new Error(t("This project was saved by a newer version of the app."));
 
   const jpeg = (b: Uint8Array) => new Blob([b as BlobPart], { type: "image/jpeg" });
   const metas: PhotoMeta[] = [];

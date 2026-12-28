@@ -3,6 +3,7 @@ import { renderPunchGuide } from "./binding";
 
 import type { Fast, Feast } from "./church";
 import { h, mm } from "./dom";
+import { t } from "./i18n";
 import { aspect, bestLayout, frameSize, geom, template, TEMPLATES } from "./layout";
 import type { Geometry } from "./layout";
 import { FONTS, MAX_SLOTS, PAPERS, saveProject, slot, state } from "./state";
@@ -67,7 +68,7 @@ const fastOn = (ds: string) => DATA.fasts.find(f => f.start <= ds && ds <= f.end
 export function renderPage(p: number, interactive: boolean): HTMLElement {
   const S = state.project.settings;
   const G = geom(p);
-  const page = h("div", { class: "page", style: { width: mm(G.W), height: mm(G.H) } });
+  const page = h("div", { class: "page", lang: S.lang, style: { width: mm(G.W), height: mm(G.H) } });
   page.append(renderPhotos(p, G, interactive));
   if (p === 0) {
     const top = G.MT + G.photoH;
@@ -88,24 +89,24 @@ export function renderPageTools(p: number): HTMLElement {
   const n = pg.slots.length;
   const few = TEMPLATES[n].length < 2;
   return h("div", { class: "page-tools" },
-    h("b", {}, p === 0 ? "Cover" : monthName(p - 1)),
-    h("span", {}, `· ${n} photo${n === 1 ? "" : "s"}`),
-    h("button", { title: "Previous layout", onclick: () => cycleLayout(p, -1), disabled: few }, "◀"),
-    h("button", { title: "Next layout", onclick: () => cycleLayout(p, 1), disabled: few }, "layout ▶"),
-    h("button", { title: "Add a photo frame", onclick: () => addSlot(p), disabled: n >= MAX_SLOTS }, "+ frame"),
-    h("button", { title: "Remove the last frame", onclick: () => removeSlot(p, n - 1), disabled: n === 0 }, "− frame"),
+    h("b", {}, p === 0 ? t("Cover") : monthName(p - 1)),
+    h("span", {}, t(n === 1 ? "· {n} photo" : "· {n} photos", { n })),
+    h("button", { "data-tool": "prev", "aria-label": t("Previous layout for this page's frames."), onclick: () => cycleLayout(p, -1), disabled: few }, "◀"),
+    h("button", { "data-tool": "next", onclick: () => cycleLayout(p, 1), disabled: few }, t("layout ▶")),
+    h("button", { "data-tool": "add", onclick: () => addSlot(p), disabled: n >= MAX_SLOTS }, t("+ frame")),
+    h("button", { "data-tool": "remove", onclick: () => removeSlot(p, n - 1), disabled: n === 0 }, t("− frame")),
     h("button", {
-      title: "Best layout for these photos",
+      "data-tool": "fit",
       onclick: () => { state.project.pages[p] = bestLayout(p, pg.slots.map(s => s.photo).filter(Boolean)); changed(); },
-    }, "fit"),
+    }, t("fit")),
   );
 }
 
 function renderPhotos(p: number, G: Geometry, interactive: boolean) {
   const pg = state.project.pages[p];
-  const t = template(pg.slots.length, pg.layout);
+  const tpl = template(pg.slots.length, pg.layout);
   const area = h("div", { class: "photos", style: { left: mm(G.area.x), top: mm(G.area.y), width: mm(G.area.w), height: mm(G.area.h) } });
-  t.r.forEach((rect, s) => {
+  tpl.r.forEach((rect, s) => {
     const sl = pg.slots[s];
     const [fw, fh] = frameSize(G, rect);
     const isSel = interactive && selected?.p === p && selected?.s === s;
@@ -121,7 +122,7 @@ function renderPhotos(p: number, G: Geometry, interactive: boolean) {
       inner.append(img);
       if (interactive) attachPan(inner, img, sl, fw / fh);
     } else if (interactive) {
-      inner.append(h("div", { class: "empty" }, "Drop a photo here"));
+      inner.append(h("div", { class: "empty" }, t("Drop a photo here")));
     }
     frame.append(inner);
     if (interactive) attachFrameEditing(frame, inner, p, s, sl, fw / fh);
@@ -210,15 +211,15 @@ function attachFrameEditing(frame: HTMLElement, inner: HTMLElement, p: number, s
   frame.append(h("div", { class: "ftools" },
     h("span", {},
       h("span", {
-        class: "grip", draggable: true, title: "Drag onto another frame to swap",
+        class: "grip", draggable: true, title: t("Drag onto another frame to swap"),
         ondragstart: (e: DragEvent) => { e.dataTransfer!.setData("text/x-slot", `${p},${s}`); e.dataTransfer!.effectAllowed = "move"; },
       }, "⠿")),
     h("span", {},
-      sl.photo && h("button", { title: "Zoom out", onclick: stop(() => zoomSlot(sl, 1 / 1.15)) }, "−"),
-      sl.photo && h("button", { title: "Zoom in", onclick: stop(() => zoomSlot(sl, 1.15)) }, "+"),
-      sl.photo && h("button", { title: "Reset crop", onclick: stop(() => { Object.assign(sl, { fx: .5, fy: .5, zoom: 1 }); changed(); }) }, "⟲"),
-      sl.photo && h("button", { title: "Clear photo", onclick: stop(() => { sl.photo = null; changed(); }) }, "✕"),
-      h("button", { title: "Delete this frame", onclick: stop(() => removeSlot(p, s)) }, "🗑"),
+      sl.photo && h("button", { title: t("Zoom out"), onclick: stop(() => zoomSlot(sl, 1 / 1.15)) }, "−"),
+      sl.photo && h("button", { title: t("Zoom in"), onclick: stop(() => zoomSlot(sl, 1.15)) }, "+"),
+      sl.photo && h("button", { title: t("Reset crop"), onclick: stop(() => { Object.assign(sl, { fx: .5, fy: .5, zoom: 1 }); changed(); }) }, "⟲"),
+      sl.photo && h("button", { title: t("Clear photo"), onclick: stop(() => { sl.photo = null; changed(); }) }, "✕"),
+      h("button", { title: t("Delete this frame"), onclick: stop(() => removeSlot(p, s)) }, "🗑"),
     )));
 
   frame.addEventListener("click", () => {
@@ -297,7 +298,7 @@ export function placePhoto(p: number, s: number, id: string) {
 function cycleLayout(p: number, dir: number) {
   const pg = state.project.pages[p];
   const list = TEMPLATES[pg.slots.length];
-  const i = list.findIndex(t => t.id === pg.layout);
+  const i = list.findIndex(l => l.id === pg.layout);
   pg.layout = list[(i + dir + list.length) % list.length].id;
   changed();
 }

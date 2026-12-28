@@ -3,7 +3,9 @@
  * Tomorrow has no pink, plum, leaf or indigo, so those four are added in the same
  * lightness and saturation. */
 
-export interface Colour { id: string; name: string; hex: string }
+import type { Key } from "./i18n";
+
+export interface Colour { id: string; name: Key; hex: string }
 
 export const COLOURS: Colour[] = [
   { id: "red", name: "Red", hex: "#c82829" },          // Tomorrow base08
@@ -25,7 +27,7 @@ export const COLOURS: Colour[] = [
 ];
 
 export type Role = "holiday" | "feast" | "fast" | "weekend";
-export const ROLES: { id: Role; label: string }[] = [
+export const ROLES: { id: Role; label: Key }[] = [
   { id: "holiday", label: "Public holiday" },
   { id: "feast", label: "Church feast" },
   { id: "fast", label: "Fasting" },
