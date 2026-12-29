@@ -147,17 +147,32 @@ function status(msg: string) {
 
 // ------------------------------------------------------------------ photos
 
-async function addFiles(files: File[]) {
+/** Nothing placed and no frames added yet: the first pictures may be laid out automatically. */
+const untouched = () => state.project.pages.every(pg => pg.slots.length === 1 && !pg.slots[0].photo);
+
+/** Import pictures. Dropped on a frame, the first one goes into it and the rest into the page's empty
+ *  frames. Otherwise a new calendar is arranged automatically; an existing layout is never changed. */
+async function addFiles(files: File[], target?: { p: number; s: number }) {
   if (!files.length) return;
   const hadPhotos = state.photos.size > 0;
+  // Keep the frame itself, not its position: importing takes time and the page may be edited meanwhile.
+  const frame = target && state.project.pages[target.p]?.slots[target.s];
   const prog = $("#progress");
-  const { added, failed } = await importFiles(files, (d, n) => { prog.textContent = d < n ? t("Importing {i} / {n}…", { i: d + 1, n }) : ""; });
-  prog.textContent = failed.length ? t("Could not read: {names}", { names: failed.join(", ") }) : "";
-  if (!added) return render();
-  const empty = state.project.pages.every(pg => pg.slots.every(s => !s.photo));
-  if (!hadPhotos || empty || confirm(t("{n} photo(s) added. Re-arrange all pages automatically?\n(Cancel keeps your layout; new photos wait in the tray.)", { n: added }))) {
+  const { ids, added, failed } = await importFiles(files, (d, n) => { prog.textContent = d < n ? t("Importing {i} / {n}…", { i: d + 1, n }) : ""; });
+  const notes = failed.length ? [t("Could not read: {names}", { names: failed.join(", ") })] : [];
+
+  const page = frame && state.project.pages.find(pg => pg.slots.includes(frame));
+  let waiting = added;
+  if (page && ids.length) {
+    const frames = [frame, ...page.slots.filter(s => s !== frame && !s.photo)].slice(0, ids.length);
+    frames.forEach((s, i) => Object.assign(s, slot(ids[i])));
+    waiting = Math.max(0, ids.length - frames.length);
+  } else if (added && !hadPhotos && untouched()) {
     autoArrange();
+    waiting = 0;
   }
+  if (waiting) notes.push(t("Waiting among the thumbnails: {n}. Your layout is unchanged — drag them onto frames.", { n: waiting }));
+  prog.textContent = notes.join(" ");
   render(); saveProject();
 }
 
@@ -176,7 +191,8 @@ function bindPhotoInputs() {
     if (!hasFiles(e)) return;
     e.preventDefault();
     depth = 0; document.body.classList.remove("dragging");
-    addFiles([...(e.dataTransfer?.files || [])]);
+    const frame = e.target instanceof Element ? e.target.closest<HTMLElement>("#pages .frame") : null;
+    addFiles([...(e.dataTransfer?.files || [])], frame ? { p: +frame.dataset.p!, s: +frame.dataset.s! } : undefined);
   });
   $("#samples").addEventListener("click", async () => {
     $("#progress").textContent = t("Creating sample pictures…");

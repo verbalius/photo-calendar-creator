@@ -113,16 +113,18 @@ export async function loadStoredPhotos(): Promise<void> {
 
 const writeIndex = () => set(INDEX_KEY, [...state.photos.values()].map(({ url: _u, thumbUrl: _t, ...m }) => m));
 
-/** Import files; returns the number added and the names that failed. */
+/** Import files. Returns the ids of all readable pictures (also those imported before), how many
+ *  are new, and the names that failed. */
 export async function importFiles(files: File[], onProgress?: (done: number, total: number) => void) {
   const images = files.filter(f => f.type.startsWith("image/") || isHeic(f));
   const failed: string[] = [];
+  const ids: string[] = [];
   let added = 0;
   for (let i = 0; i < images.length; i++) {
     const f = images[i];
     onProgress?.(i, images.length);
     const id = hashId(`${f.name}|${f.size}|${f.lastModified}`);
-    if (state.photos.has(id)) continue;
+    if (state.photos.has(id)) { ids.push(id); continue; }
     try {
       const buf = await f.arrayBuffer();
       const exif = exifDate(buf);
@@ -136,6 +138,7 @@ export async function importFiles(files: File[], onProgress?: (done: number, tot
         taken: exif || toLocalIso(f.lastModified), dated: !!exif,
         url: URL.createObjectURL(full.blob), thumbUrl: URL.createObjectURL(thumb.blob),
       });
+      ids.push(id);
       added++;
     } catch (e) {
       console.warn("Could not import", f.name, e);
@@ -144,7 +147,7 @@ export async function importFiles(files: File[], onProgress?: (done: number, tot
   }
   onProgress?.(images.length, images.length);
   await writeIndex();
-  return { added, failed };
+  return { ids, added, failed };
 }
 
 export async function removePhoto(id: string) {

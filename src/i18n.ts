@@ -27,15 +27,16 @@ const UK = {
   "Photos": "Фото",
   "＋ Add photos": "＋ Додати фото",
   "＋ Folder": "＋ Папка",
-  "Or drop pictures anywhere. They stay in this browser and are never uploaded.":
-    "Або перетягніть фото будь-куди на сторінку. Вони залишаються в цьому браузері й нікуди не завантажуються.",
+  "Or drop pictures anywhere, or right onto a frame. They stay in this browser and are never uploaded.":
+    "Або перетягніть фото будь-куди на сторінку чи одразу в рамку. Вони залишаються в цьому браузері й нікуди не завантажуються.",
   "↻ Auto-arrange": "↻ Розкласти авто",
   "Sample pictures": "Зразки фото",
   "Drag a thumbnail onto a frame, or click a frame then a thumbnail. Drag inside a frame to move the crop; select it and scroll (or pinch) to zoom; drag":
     "Перетягніть мініатюру на рамку або клацніть рамку, а потім мініатюру. Щоб змінити кадрування, тягніть фото всередині рамки; щоб змінити масштаб, виберіть рамку й прокручуйте (або зведіть пальці); тягніть",
   "to swap frames.": "щоб поміняти рамки.",
   "Remove all photos": "Видалити всі фото",
-  "Drop pictures to add them": "Відпустіть, щоб додати фото",
+  "Drop onto a frame to place it there, or anywhere else to just add":
+    "Відпустіть над рамкою, щоб вставити туди, або деінде, щоб просто додати",
 
   // calendar
   "Calendar": "Календар",
@@ -131,7 +132,7 @@ const UK = {
   // photo tray and recommendation
   "taken": "знято",
   "file date": "дата файлу",
-  "unused": "не використано",
+  "unused": "вільне",
   "Remove this photo": "Видалити це фото",
   "Select a frame first (click it), then a photo.": "Спершу клацніть рамку, а потім фото.",
   "No pictures yet — add {best} for the best result (or try the samples).":
@@ -152,8 +153,8 @@ const UK = {
   // messages
   "Importing {i} / {n}…": "Імпорт {i} / {n}…",
   "Could not read: {names}": "Не вдалося прочитати: {names}",
-  "{n} photo(s) added. Re-arrange all pages automatically?\n(Cancel keeps your layout; new photos wait in the tray.)":
-    "Додано фото: {n}. Розкласти всі сторінки автоматично?\n(«Скасувати» збереже ваш макет, а нові фото чекатимуть серед мініатюр.)",
+  "Waiting among the thumbnails: {n}. Your layout is unchanged — drag them onto frames.":
+    "Чекають серед мініатюр: {n}. Ваш макет не змінено — перетягніть їх на рамки.",
   "Creating sample pictures…": "Створення зразків…",
   "Sample {n}": "Зразок {n}",
   "Remove all photos from this browser?": "Видалити всі фото з цього браузера?",
@@ -221,7 +222,7 @@ const UK = {
     "Додати згенеровані зразки, щоб спробувати застосунок без власних фото.",
   "Remove every picture from this browser and empty all frames.": "Видалити всі фото з цього браузера й очистити всі рамки.",
   "Drag onto a frame to place it, or click a frame and then this picture. The badge shows how many times it is used; outlined = unused.":
-    "Перетягніть на рамку або клацніть рамку, а потім це фото. Позначка показує, скільки разів його використано; обведене — не використано.",
+    "Перетягніть на рамку або клацніть рамку, а потім це фото. Позначка показує, скільки разів його використано; обведене й «вільне» — ще не використано.",
   "Type a year (1900–2099) and press Enter.": "Введіть рік (1900–2099) і натисніть Enter.",
   "Whose public holidays to show. Ukraine uses the Labour Code (art. 73).":
     "Державні свята якої країни показувати. Для України — за Кодексом законів про працю (ст. 73).",

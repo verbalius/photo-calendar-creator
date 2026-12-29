@@ -107,7 +107,7 @@ function renderPhotos(p: number, G: Geometry, interactive: boolean) {
     const [fw, fh] = frameSize(G, rect);
     const isSel = interactive && selected?.p === p && selected?.s === s;
     const frame = h("div", {
-      class: "frame" + (isSel ? " sel" : ""),
+      class: "frame" + (isSel ? " sel" : ""), "data-p": p, "data-s": s,
       style: { left: rect[0] * 100 + "%", top: rect[1] * 100 + "%", width: rect[2] * 100 + "%", height: rect[3] * 100 + "%" },
     });
     const inner = h("div", { class: "inner", style: { left: mm(G.g / 2), top: mm(G.g / 2), width: mm(fw), height: mm(fh) } });

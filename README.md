@@ -31,6 +31,8 @@ npm run build      # static site in dist/
 ## Features
 
 - **Adding photos**: use **Add photos**, **Folder**, or drop files anywhere on the page.
+  - Drop files **onto a frame** to place them there: the first goes into that frame, the rest into empty frames on the same page, and any others wait among the thumbnails.
+  - The first pictures added to a new calendar are arranged automatically. After that, new pictures wait among the thumbnails and your layout is never changed unless you press **Auto-arrange**.
   - JPEG, PNG, WebP and GIF work everywhere. iPhone HEIC also works: Safari decodes it natively, and other browsers use a converter that is only downloaded when needed.
   - On import, each picture is rotated according to its EXIF orientation and shrunk to at most 3600 px on the long side. That is enough for 300 dpi on A4.
 - **Automatic layout**: a picture with an EXIF date goes on the month it was taken in (or the nearest month with room). For each page, the app picks the layout and picture order that crops the least.
