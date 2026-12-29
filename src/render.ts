@@ -3,6 +3,7 @@ import { renderPunchGuide } from "./binding";
 
 import type { Fast, Feast } from "./church";
 import { h, mm } from "./dom";
+import { eventsOn } from "./events";
 import { t } from "./i18n";
 import { aspect, bestLayout, frameSize, geom, template, TEMPLATES } from "./layout";
 import type { Geometry } from "./layout";
@@ -53,6 +54,11 @@ function weekdayNames() {
 const LABELS: Record<string, Record<string, string>> = {
   holiday: { en: "Public holiday", uk: "Державне свято", pl: "Święto państwowe", de: "Feiertag" },
   feast: { en: "Church feast", uk: "Церковне свято", pl: "Święto kościelne", de: "Kirchenfest" },
+  event: {
+    en: "Birthdays and events", uk: "Дні народження та події", pl: "Urodziny i wydarzenia", de: "Geburtstage und Ereignisse",
+    fr: "Anniversaires et événements", it: "Compleanni ed eventi", es: "Cumpleaños y eventos",
+    ro: "Zile de naștere și evenimente", nl: "Verjaardagen en evenementen", pt: "Aniversários e eventos",
+  },
 };
 const label = (k: string) => LABELS[k][state.project.settings.lang] || LABELS[k].en;
 
@@ -163,6 +169,7 @@ function renderMonth(page: HTMLElement, p: number, G: Geometry) {
 
   const same = (a: string, b: string) => { a = a.toLowerCase(); b = b.toLowerCase(); return a.includes(b) || b.includes(a); };
   const monthFasts = new Map<string, Fast>();
+  let monthEvents = false;
   for (let i = 0; i < rows * 7; i++) {
     const d = i - lead + 1;
     if (d < 1 || d > days) { grid.append(h("div", { class: "cell blank" })); continue; }
@@ -171,16 +178,19 @@ function renderMonth(page: HTMLElement, p: number, G: Geometry) {
     const hol = DATA.holidays.get(ds) || [];
     const feasts = DATA.feasts.get(ds) || [];
     const fast = fastOn(ds);
+    const own = eventsOn(S.events, y, m + 1, d);
+    if (own.length) monthEvents = true;
     if (fast) monthFasts.set(fast.name, fast);
     const great = feasts.filter(f => f.kind !== "saint");
-    const cls = ["cell", weekend(dow) && "we", great.length && "feast", hol.length && "hol", fast && "fast"].filter(Boolean).join(" ");
-    const names: HTMLElement[] = [];
+    const cls = ["cell", weekend(dow) && "we", own.length && "event", great.length && "feast", hol.length && "hol", fast && "fast"].filter(Boolean).join(" ");
+    // Own events come first and are always written, even with holiday names off.
+    const names: HTMLElement[] = own.map(n => h("div", { class: "e" }, n));
     if (S.names) {
       hol.forEach(n => names.push(h("div", { class: "h" }, n)));
       feasts.filter(f => !hol.some(n => same(n, f.name)))
         .forEach(f => names.push(h("div", { class: f.kind === "saint" ? "s" : "f" }, f.name)));
     }
-    grid.append(h("div", { class: cls, title: [...hol, ...feasts.map(f => f.name), fast?.name].filter(Boolean).join("\n") },
+    grid.append(h("div", { class: cls, title: [...own, ...hol, ...feasts.map(f => f.name), fast?.name].filter(Boolean).join("\n") },
       h("div", { class: "num" }, d),
       feasts.some(f => f.kind === "fast_day") ? h("span", { class: "fdot" }) : null,
       names.length ? h("div", { class: "names" }, names) : null));
@@ -192,6 +202,7 @@ function renderMonth(page: HTMLElement, p: number, G: Geometry) {
   const items: HTMLElement[] = [];
   if (DATA.holidays.size) items.push(h("span", {}, h("i", { class: "k-dot", style: { background: "var(--c-holiday)" } }), label("holiday")));
   if (S.rite !== "none") items.push(h("span", {}, h("i", { class: "k-dot", style: { background: "var(--c-feast)" } }), label("feast")));
+  if (monthEvents) items.push(h("span", {}, h("i", { class: "k-dot", style: { background: "var(--c-event)" } }), label("event")));
   for (const f of monthFasts.values())
     items.push(h("span", {}, h("i", { class: "k-bar", style: { background: "var(--c-fast)" } }), h("b", {}, f.name), ` ${fd(f.start)} – ${fd(f.end)}`));
   page.append(h("div", {

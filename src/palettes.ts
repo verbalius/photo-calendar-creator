@@ -1,5 +1,5 @@
 /* One fixed set of 16 colours that match each other, based on the base16 "Tomorrow" theme
- * (Chris Kempson). Holiday, feast, fasting and weekend each pick one colour from this set.
+ * (Chris Kempson). Holiday, feast, fasting, weekend and own events each pick one colour from this set.
  * Tomorrow has no pink, plum, leaf or indigo, so those four are added in the same
  * lightness and saturation. */
 
@@ -26,15 +26,16 @@ export const COLOURS: Colour[] = [
   { id: "silver", name: "Silver", hex: "#b4b7b4" },
 ];
 
-export type Role = "holiday" | "feast" | "fast" | "weekend";
+export type Role = "holiday" | "feast" | "fast" | "weekend" | "event";
 export const ROLES: { id: Role; label: Key }[] = [
   { id: "holiday", label: "Public holiday" },
   { id: "feast", label: "Church feast" },
   { id: "fast", label: "Fasting" },
   { id: "weekend", label: "Weekend" },
+  { id: "event", label: "Birthdays & events" },
 ];
 export const DEFAULT_COLOURS: Record<Role, string> = {
-  holiday: "#c82829", feast: "#c9457f", fast: "#8959a8", weekend: "#8e908c",
+  holiday: "#c82829", feast: "#c9457f", fast: "#8959a8", weekend: "#8e908c", event: "#4271ae",
 };
 
 /** Keep only colours from the set (older saves may hold other values). */

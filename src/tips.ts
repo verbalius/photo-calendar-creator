@@ -18,6 +18,7 @@ const COLOUR_TIPS: Record<string, Key> = {
   feast: "{colour} for church feasts",
   fast: "{colour} for fasting days",
   weekend: "{colour} for weekends",
+  event: "{colour} for birthdays and events",
 };
 const FONT_TIPS: Record<string, Key> = {
   "Inter": "Inter — clean modern sans-serif.",
@@ -68,6 +69,10 @@ const TIPS: [string, Key | ((el: HTMLElement) => string | undefined)][] = [
     const tip = COLOUR_TIPS[el.dataset.role || ""];
     return tip ? t(tip, { colour: label(el) }) : undefined;
   }],
+  // birthdays & events
+  [".event-del", "Delete"],
+  [".event-row.off .event-edit", "Not in this calendar's year, so it is not shown. Click to edit."],
+  [".event-edit", "Click to edit."],
   // typography
   ["#font button", el => tipFrom(FONT_TIPS, el.dataset.v)],
   // layout

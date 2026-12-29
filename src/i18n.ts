@@ -101,6 +101,32 @@ const UK = {
   "Comment": "Сірий",
   "Silver": "Сріблястий",
 
+  // birthdays & events
+  "Birthdays & events": "Дні народження та події",
+  "Birthday": "День народження",
+  "Event": "Подія",
+  "Name": "Назва",
+  "Name, e.g. Sofia": "Ім’я, напр. Софія",
+  "Event, e.g. Wedding anniversary": "Подія, напр. річниця весілля",
+  "Day": "День",
+  "Month": "Місяць",
+  "Birth year": "Рік народж.",
+  "The birth year is optional; with it, the calendar shows the age.":
+    "Рік народження необов’язковий; якщо його вказати, календар покаже вік.",
+  "Leave the year empty to repeat the event every year.": "Залиште рік порожнім, щоб подія повторювалася щороку.",
+  "Add": "Додати",
+  "Save changes": "Зберегти зміни",
+  "Cancel": "Скасувати",
+  "birthday": "день народження",
+  "every year": "щороку",
+  "Delete": "Видалити",
+  "Delete {name}": "Видалити: {name}",
+  "This date does not exist.": "Такої дати не існує.",
+  "Click to edit.": "Клацніть, щоб змінити.",
+  "Not in this calendar's year, so it is not shown. Click to edit.":
+    "Не припадає на рік цього календаря, тому не показується. Клацніть, щоб змінити.",
+  "{colour} for birthdays and events": "{colour} — для днів народження та подій",
+
   // typography, layout, sections
   "Typography": "Шрифт",
   "Layout": "Макет",

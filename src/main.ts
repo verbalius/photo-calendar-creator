@@ -28,6 +28,8 @@ import { CATEGORIES, countryHolidays, listCountries, listRegions } from "./holid
 import type { Category } from "./holidays";
 import { autoArrange, sanitizePages } from "./layout";
 import { dailySaints } from "./saints";
+import { sanitizeEvents } from "./events";
+import { bindEvents, renderEventList, syncEventForm } from "./eventspanel";
 import { COLOURS, normaliseColours, ROLES } from "./palettes";
 import { setupTooltips } from "./tips";
 import { customScrollbar } from "./scrollbar";
@@ -92,6 +94,7 @@ function render() {
   box.replaceChildren();
   for (let p = S().cover ? 0 : 1; p <= 12; p++) box.append(h("div", { class: "page-wrap" }, renderPageTools(p), renderPage(p, true)));
   renderTray();
+  renderEventList();
 }
 
 function renderTray() {
@@ -309,11 +312,12 @@ async function bindSettings() {
     setUiLang(b.dataset.v as UiLang);
     syncUiLang();
     $("#save-state").textContent = "";
-    showBuildInfo(); renderCats(); renderColours();
+    showBuildInfo(); renderCats(); renderColours(); syncEventForm();
     await fillCountries(); await fillRegions();
     sync(); render();
   }));
   syncUiLang();
+  bindEvents(() => { render(); saveProject(); });
   on("#paper", "change", e => { S().paper = e.target.value as PaperName; changed(); });
   on("#ratio", "input", e => { S().ratio = +e.target.value; changed(); });
   on("#gap", "input", e => { S().gap = +e.target.value; changed(); });
@@ -384,6 +388,7 @@ async function boot() {
     if (!offered.includes(state.project.settings.lang)) state.project.settings.lang = "en";
     // Colours always come from the 16-colour set (older saves may hold other values).
     state.project.settings.colors = normaliseColours(state.project.settings.colors);
+    state.project.settings.events = sanitizeEvents(state.project.settings.events);
     const pages = sanitizePages(saved.pages);
     if (pages) state.project.pages = pages; else autoArrange();
   } else {

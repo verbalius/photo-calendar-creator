@@ -1,6 +1,7 @@
 import { get, set } from "idb-keyval";
 import { t } from "./i18n";
 import type { Rite } from "./church";
+import type { CustomEvent } from "./events";
 import type { Category } from "./holidays";
 
 export interface Settings {
@@ -13,7 +14,8 @@ export interface Settings {
   weekStart: 0 | 1;
   rite: Rite;
   churchDetail: "great" | "daily"; // great feasts only, or a saint for every day
-  colors: { holiday: string; feast: string; fast: string; weekend: string };
+  colors: { holiday: string; feast: string; fast: string; weekend: string; event: string };
+  events: CustomEvent[]; // own birthdays and events
   font: FontName;
   paper: PaperName;
   ratio: number;   // % of the page height used by photos
@@ -62,7 +64,8 @@ export const DEFAULTS: Settings = {
   weekStart: 1,
   rite: "greek",
   churchDetail: "great",
-  colors: { holiday: "#c82829", feast: "#c9457f", fast: "#8959a8", weekend: "#8e908c" }, // from palettes.ts
+  colors: { holiday: "#c82829", feast: "#c9457f", fast: "#8959a8", weekend: "#8e908c", event: "#4271ae" }, // from palettes.ts
+  events: [],
   font: "Inter",
   paper: "A4",
   ratio: 55,

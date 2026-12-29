@@ -57,7 +57,12 @@ npm run build      # static site in dist/
   - *Greek Catholic (new calendar, UGCC 2023)*: fixed feasts on Gregorian dates, Eastern Easter. Fasts: Great Lent, the Apostles' fast, the Dormition fast and the Nativity fast.
   - *Orthodox (OCU, new calendar since 1 Sept 2023)*: the same Byzantine great feasts, Eastern Easter and fasts as the Greek Catholic calendar; Christmas on 25 December.
   - *Roman Catholic*: Western Easter. Fasts: Lent and Advent.
-- **Colours**: holiday, feast, fasting and weekend each use one colour from a fixed set of **16 matching colours** (`src/palettes.ts`). The set is based on the base16 *Tomorrow* theme, with pink, plum, leaf and indigo added in the same style.
+- **Birthdays & events**: add your own under **Birthdays & events**. Their names are always written in the day cells, in **blue** by default. Click one in the list to edit it.
+  - A birthday repeats every year. With a birth year, the calendar also shows the age reached that year, e.g. "Sofia (10)".
+  - An event with a year appears only in that year; without one, it repeats every year.
+  - Yearly dates on 29 February appear on the 28th in other years.
+  - They are saved in the browser and in the project `.zip`.
+- **Colours**: holiday, feast, fasting, weekend and own events each use one colour from a fixed set of **16 matching colours** (`src/palettes.ts`). The set is based on the base16 *Tomorrow* theme, with pink, plum, leaf and indigo added in the same style.
 - **Options**:
   - Monday or Sunday first.
   - Language for month and day names.
