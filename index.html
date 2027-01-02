@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Photo Calendar Creator</title>
 <meta name="description" content="Make a printable photo wall calendar with holidays, church feasts and fasting periods — right in your browser.">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
@@ -72,19 +72,25 @@
       </select>
     </div>
   </div>
+  <!-- phone layout: src/mobile.ts moves Open / Save, language and theme in here -->
+  <button id="more" class="btn quiet" aria-label="More" aria-expanded="false" aria-controls="more-menu">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+  </button>
+  <div id="more-menu" hidden></div>
 </header>
 
 <div class="workspace">
   <aside id="panel" class="no-print">
     <div class="panel-title">Calendar settings</div>
 
-    <section>
+    <section id="sec-photos">
       <h2>Photos</h2>
       <div class="two">
         <label class="btn dark grow">＋ Add photos<input id="file" type="file" multiple hidden></label>
-        <label class="btn grow">＋ Folder<input id="folder" type="file" webkitdirectory multiple hidden></label>
+        <label class="btn grow" id="add-folder">＋ Folder<input id="folder" type="file" webkitdirectory multiple hidden></label>
       </div>
-      <p class="hint">Or drop pictures anywhere, or right onto a frame. They stay in this browser and are never uploaded.</p>
+      <p class="hint desktop-only">Or drop pictures anywhere, or right onto a frame. They stay in this browser and are never uploaded.</p>
+      <p class="hint mobile-only">Your pictures stay in this browser and are never uploaded.</p>
       <div id="progress" class="hint"></div>
       <div id="reco" class="reco"></div>
       <div class="two">
@@ -92,7 +98,8 @@
         <button id="samples" class="btn grow">Sample pictures</button>
       </div>
       <div id="tray"></div>
-      <p class="hint">Drag a thumbnail onto a frame, or click a frame then a thumbnail. Drag inside a frame to move the crop; select it and scroll (or pinch) to zoom; drag <b>⠿</b> to swap frames.</p>
+      <p class="hint desktop-only">Drag a thumbnail onto a frame, or click a frame then a thumbnail. Drag inside a frame to move the crop; select it and scroll (or pinch) to zoom; drag <b>⠿</b> to swap frames.</p>
+      <p class="hint mobile-only">Tap a frame in the calendar to choose its photo. While a frame is selected, drag to move the crop and pinch to zoom.</p>
       <button id="clear" class="link">Remove all photos</button>
     </section>
 
@@ -183,6 +190,8 @@
       <label class="toggle"><span>Moved days off <small class="muted">(перенесено)</small></span><input id="substitutes" type="checkbox" class="switch"></label>
     </section>
 
+    <!-- phone layout: src/mobile.ts moves Print, Download PDF and the note below in here -->
+    <div id="sec-export"><h2>Export</h2></div>
     <p id="pdf-msg" class="hint foot">Print gives the sharpest PDF: choose “Save as PDF” as the printer and margins “None”. Download PDF renders pages as images at the chosen dpi.</p>
     <p class="hint legal">Free for noncommercial use · <a href="https://github.com/verbalius/photo-calendar-creator" target="_blank" rel="noopener">source code</a> · <a href="https://github.com/verbalius/photo-calendar-creator/blob/main/LICENSE" target="_blank" rel="noopener">PolyForm Noncommercial 1.0.0</a><br><span id="build"></span></p>
   </aside>
@@ -191,6 +200,24 @@
     <div id="pages"></div>
   </main>
 </div>
+
+<!-- phone layout only: tools for the selected frame, and the tabs -->
+<div id="sheet" class="no-print" hidden>
+  <div class="sheet-head"><span id="sheet-hint" aria-live="polite"></span><button id="sheet-done" class="btn dark">Done</button></div>
+  <div class="sheet-body">
+    <div id="sheet-tools"></div>
+    <div class="sheet-strip">
+      <label class="sheet-add" aria-label="＋ Add photos">＋<input id="sheet-file" type="file" multiple hidden></label>
+      <div id="sheet-photos"></div>
+    </div>
+  </div>
+</div>
+<nav id="tabs" class="no-print">
+  <button data-v="calendar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><span>Calendar</span></button>
+  <button data-v="photos"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m4 18 5-5 3 3 4-4 5 5"/></svg><span>Photos</span></button>
+  <button data-v="settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg><span>Settings</span></button>
+  <button data-v="export"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg><span>Export</span></button>
+</nav>
 <div id="dropveil" class="no-print">Drop onto a frame to place it there, or anywhere else to just add</div>
 
 <script type="module" src="/src/main.ts"></script>

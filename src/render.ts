@@ -2,7 +2,7 @@ import { renderPunchGuide } from "./binding";
 /* Rendering calendar pages (preview and export) and the in-page photo editing. */
 
 import type { Fast, Feast } from "./church";
-import { h, mm } from "./dom";
+import { $$, h, isMobile, mm } from "./dom";
 import { eventsOn } from "./events";
 import { t } from "./i18n";
 import { aspect, bestLayout, frameSize, geom, template, TEMPLATES } from "./layout";
@@ -17,7 +17,21 @@ export const DATA = {
 };
 
 export let selected: { p: number; s: number } | null = null;
-export const setSelected = (v: typeof selected) => { selected = v; };
+export const setSelected = (v: typeof selected) => { selected = v; swapping = false; };
+const isSelected = (p: number, s: number) => selected?.p === p && selected?.s === s;
+
+/** Swap by tapping: the next frame tapped trades places with the selected one. */
+export let swapping = false;
+let onSelect: () => void = () => {};
+export const setSelectHandler = (fn: () => void) => { onSelect = fn; };
+
+/** Select a frame in the preview without rendering the pages again. */
+export function select(v: typeof selected) {
+  setSelected(v);
+  $$("#pages .frame").forEach(f => f.classList.toggle("sel", isSelected(+f.dataset.p!, +f.dataset.s!)));
+  onSelect();
+}
+export function toggleSwap() { swapping = !swapping && !!selected; onSelect(); }
 
 let onChange: () => void = () => {};
 export const setChangeHandler = (fn: () => void) => { onChange = fn; };
@@ -111,7 +125,7 @@ function renderPhotos(p: number, G: Geometry, interactive: boolean) {
   tpl.r.forEach((rect, s) => {
     const sl = pg.slots[s];
     const [fw, fh] = frameSize(G, rect);
-    const isSel = interactive && selected?.p === p && selected?.s === s;
+    const isSel = interactive && isSelected(p, s);
     const frame = h("div", {
       class: "frame" + (isSel ? " sel" : ""), "data-p": p, "data-s": s,
       style: { left: rect[0] * 100 + "%", top: rect[1] * 100 + "%", width: rect[2] * 100 + "%", height: rect[3] * 100 + "%" },
@@ -122,9 +136,9 @@ function renderPhotos(p: number, G: Geometry, interactive: boolean) {
       const img = h("img", { src: photo.url, alt: "", draggable: false });
       placeImg(img, sl, fw / fh);
       inner.append(img);
-      if (interactive) attachPan(inner, img, sl, fw / fh);
+      if (interactive) attachPan(inner, img, p, s, sl, fw / fh);
     } else if (interactive) {
-      inner.append(h("div", { class: "empty" }, t("Drop a photo here")));
+      inner.append(h("div", { class: "empty" }, isMobile() ? t("Tap to add a photo") : t("Drop a photo here")));
     }
     frame.append(inner);
     if (interactive) attachFrameEditing(frame, inner, p, s, sl, fw / fh);
@@ -224,14 +238,17 @@ function attachFrameEditing(frame: HTMLElement, inner: HTMLElement, p: number, s
     h("span", {},
       sl.photo && h("button", { title: t("Zoom out"), onclick: stop(() => zoomSlot(sl, 1 / 1.15)) }, "−"),
       sl.photo && h("button", { title: t("Zoom in"), onclick: stop(() => zoomSlot(sl, 1.15)) }, "+"),
-      sl.photo && h("button", { title: t("Reset crop"), onclick: stop(() => { Object.assign(sl, { fx: .5, fy: .5, zoom: 1 }); changed(); }) }, "⟲"),
-      sl.photo && h("button", { title: t("Clear photo"), onclick: stop(() => { sl.photo = null; changed(); }) }, "✕"),
+      sl.photo && h("button", { title: t("Reset crop"), onclick: stop(() => resetCrop(sl)) }, "⟲"),
+      sl.photo && h("button", { title: t("Clear photo"), onclick: stop(() => clearSlot(sl)) }, "✕"),
       h("button", { title: t("Delete this frame"), onclick: stop(() => removeSlot(p, s)) }, "🗑"),
     )));
 
   frame.addEventListener("click", () => {
-    selected = selected?.p === p && selected?.s === s ? null : { p, s };
-    onChange();
+    if (swapping && selected && !isSelected(p, s)) {
+      const from = selected;
+      setSelected({ p, s });
+      swapSlots(from.p, from.s, p, s);
+    } else select(isSelected(p, s) ? null : { p, s });
   });
   frame.addEventListener("dragover", e => { e.preventDefault(); frame.classList.add("drop"); });
   frame.addEventListener("dragleave", () => frame.classList.remove("drop"));
@@ -243,57 +260,90 @@ function attachFrameEditing(frame: HTMLElement, inner: HTMLElement, p: number, s
     if (photo) placePhoto(p, s, photo);
     else if (from) {
       const [p2, s2] = from.split(",").map(Number);
-      const a = state.project.pages[p].slots, b = state.project.pages[p2].slots;
-      [a[s], b[s2]] = [b[s2], a[s]];
-      changed();
+      swapSlots(p, s, p2, s2);
     }
   });
   // Zoom with the wheel only for the selected frame or Ctrl/⌘ (trackpad pinch); otherwise scroll the page.
   inner.addEventListener("wheel", e => {
-    const isSel = selected?.p === p && selected?.s === s;
-    if (!sl.photo || !(isSel || e.ctrlKey || e.metaKey)) return;
+    if (!sl.photo || !(isSelected(p, s) || e.ctrlKey || e.metaKey)) return;
     e.preventDefault();
-    sl.zoom = Math.min(5, Math.max(1, sl.zoom * Math.exp(-e.deltaY * 0.0015)));
+    sl.zoom = clampZoom(sl.zoom * Math.exp(-e.deltaY * 0.0015));
     const img = inner.querySelector("img");
     if (img) placeImg(img, sl, frameAR);
     saveProject();
   }, { passive: false });
 }
 
-function attachPan(inner: HTMLElement, img: HTMLImageElement, sl: Slot, frameAR: number) {
+/** Drag to move the crop, two fingers to zoom. By touch this needs the frame to be selected;
+ *  otherwise the finger scrolls the page (see `touch-action` in style.css). */
+function attachPan(inner: HTMLElement, img: HTMLImageElement, p: number, s: number, sl: Slot, frameAR: number) {
+  const fingers = new Map<number, { x: number; y: number }>();
+  let moved = false;
+  let start: { x: number; y: number; dist: number; zoom: number; w: number; h: number; u: number; v: number } | null = null;
+
+  /** Centre of the fingers as a fraction of the frame, and the distance between them in px. */
+  const gesture = () => {
+    const r = inner.getBoundingClientRect(), [a, b = a] = [...fingers.values()];
+    return {
+      x: ((a.x + b.x) / 2 - r.left) / r.width, y: ((a.y + b.y) / 2 - r.top) / r.height,
+      dist: Math.hypot(a.x - b.x, a.y - b.y),
+    };
+  };
+  /** Start again from the current crop, whenever a finger is added or lifted. */
+  const begin = () => {
+    if (!fingers.size) { start = null; return; }
+    const g = gesture(), w = parseFloat(img.style.width) / 100, h = parseFloat(img.style.height) / 100;
+    // (u, v): the point of the picture under the fingers; it stays under them during the gesture
+    start = { ...g, zoom: sl.zoom, w, h, u: (g.x + (w - 1) * sl.fx) / w, v: (g.y + (h - 1) * sl.fy) / h };
+  };
+  const pan = (size: number, at: number, point: number, now: number) =>
+    size - 1 > 0.002 ? Math.min(1, Math.max(0, (point * size - at) / (size - 1))) : now;
+
   inner.addEventListener("pointerdown", e => {
-    if (e.button !== 0) return;
-    const rect = inner.getBoundingClientRect();
-    const sx = e.clientX, sy = e.clientY, fx0 = sl.fx, fy0 = sl.fy;
-    const ovX = ((parseFloat(img.style.width) - 100) / 100) * rect.width;
-    const ovY = ((parseFloat(img.style.height) - 100) / 100) * rect.height;
-    let moved = false;
+    if (e.button !== 0 || fingers.size >= 2) return;
+    if (e.pointerType === "touch" && !isSelected(p, s)) return;
+    if (!fingers.size) moved = false;
     inner.setPointerCapture(e.pointerId);
-    const move = (ev: PointerEvent) => {
-      const dx = ev.clientX - sx, dy = ev.clientY - sy;
-      if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
-      if (ovX > 0.5) sl.fx = Math.min(1, Math.max(0, fx0 - dx / ovX));
-      if (ovY > 0.5) sl.fy = Math.min(1, Math.max(0, fy0 - dy / ovY));
-      placeImg(img, sl, frameAR);
-    };
-    const up = () => {
-      inner.removeEventListener("pointermove", move);
-      inner.removeEventListener("pointerup", up);
-      if (moved) {
-        // Swallow the click that follows a drag so the frame selection does not toggle.
-        const swallow = (ev: Event) => ev.stopPropagation();
-        inner.parentElement!.addEventListener("click", swallow, { capture: true, once: true });
-        setTimeout(() => inner.parentElement?.removeEventListener("click", swallow, { capture: true }), 50);
-        saveProject();
-      }
-    };
-    inner.addEventListener("pointermove", move);
-    inner.addEventListener("pointerup", up);
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    begin();
   });
+  inner.addEventListener("pointermove", e => {
+    const f = fingers.get(e.pointerId);
+    if (!f || !start) return;
+    // a finger is never quite still: small movements are a tap
+    if (!moved && fingers.size === 1 && Math.abs(e.clientX - f.x) + Math.abs(e.clientY - f.y) <= (e.pointerType === "touch" ? 8 : 3)) return;
+    moved = true;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const g = gesture();
+    if (fingers.size === 2 && start.dist > 0) sl.zoom = clampZoom(start.zoom * g.dist / start.dist);
+    const k = sl.zoom / start.zoom;
+    sl.fx = pan(start.w * k, g.x, start.u, sl.fx);
+    sl.fy = pan(start.h * k, g.y, start.v, sl.fy);
+    placeImg(img, sl, frameAR);
+  });
+  const end = (e: PointerEvent) => {
+    if (!fingers.delete(e.pointerId)) return;
+    begin();
+    if (fingers.size || !moved) return;
+    // Swallow the click that follows a drag so the frame selection does not toggle.
+    const swallow = (ev: Event) => ev.stopPropagation();
+    inner.parentElement!.addEventListener("click", swallow, { capture: true, once: true });
+    setTimeout(() => inner.parentElement?.removeEventListener("click", swallow, { capture: true }), 50);
+    saveProject();
+  };
+  inner.addEventListener("pointerup", end);
+  inner.addEventListener("pointercancel", end);
 }
 
-function zoomSlot(sl: Slot, factor: number) {
-  sl.zoom = Math.min(5, Math.max(1, sl.zoom * factor));
+const clampZoom = (z: number) => Math.min(5, Math.max(1, z));
+
+export function zoomSlot(sl: Slot, factor: number) { sl.zoom = clampZoom(sl.zoom * factor); changed(); }
+export function resetCrop(sl: Slot) { Object.assign(sl, { fx: .5, fy: .5, zoom: 1 }); changed(); }
+export function clearSlot(sl: Slot) { sl.photo = null; changed(); }
+
+function swapSlots(p: number, s: number, p2: number, s2: number) {
+  const a = state.project.pages[p].slots, b = state.project.pages[p2].slots;
+  [a[s], b[s2]] = [b[s2], a[s]];
   changed();
 }
 
@@ -315,16 +365,16 @@ function addSlot(p: number) {
   if (pg.slots.length >= MAX_SLOTS) return;
   pg.slots.push(slot());
   pg.layout = TEMPLATES[pg.slots.length][0].id;
-  selected = { p, s: pg.slots.length - 1 };
+  setSelected({ p, s: pg.slots.length - 1 });
   changed();
 }
 
-function removeSlot(p: number, s: number) {
+export function removeSlot(p: number, s: number) {
   const pg = state.project.pages[p];
   if (s < 0) return;
   pg.slots.splice(s, 1);
   pg.layout = TEMPLATES[pg.slots.length][0].id;
-  selected = null;
+  setSelected(null);
   changed();
 }
 

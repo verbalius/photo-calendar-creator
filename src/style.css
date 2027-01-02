@@ -357,8 +357,12 @@ input[type=range]::-moz-range-thumb {
   border: none; border-radius: var(--r-xs); background: var(--surface); color: var(--text); box-shadow: var(--sh-1); cursor: pointer;
 }
 .thumb:hover .del { display: block; }
+@media (hover: none) { .thumb .del { display: block; } }
 .thumb.unused { box-shadow: inset 0 0 0 2px var(--accent); }
 .thumb.unused .badge { background: var(--accent); }
+
+/* parts of the phone layout (src/mobile.css) */
+#more, #more-menu, #sec-export, #sheet, #tabs, .mobile-only { display: none; }
 
 /* while picture files are dragged over the window: a hint, with the frames left visible as targets */
 #dropveil {
@@ -484,7 +488,8 @@ body.dragging #pages .frame:not(.drop) .inner { outline: 2px dashed var(--accent
 .photos { position: absolute; }
 .frame { position: absolute; }
 .frame .inner { position: absolute; overflow: hidden; background: #f0eee9; border-radius: var(--radius, 0); }
-#pages .frame .inner { cursor: move; touch-action: none; }
+#pages .frame .inner { cursor: move; touch-action: manipulation; }
+#pages .frame.sel .inner:has(img) { touch-action: none; } /* a finger moves the crop only in the selected frame */
 .frame .inner img { position: absolute; max-width: none; user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .frame .empty {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
@@ -493,7 +498,8 @@ body.dragging #pages .frame:not(.drop) .inner { outline: 2px dashed var(--accent
 .frame.sel .inner { outline: 3px solid var(--accent); outline-offset: 1px; }
 .frame.drop .inner { outline: 3px dashed #d9822b; outline-offset: 1px; }
 .ftools { position: absolute; top: 2%; left: 2%; right: 2%; display: none; justify-content: space-between; z-index: 5; pointer-events: none; }
-.frame:hover .ftools, .frame.sel .ftools { display: flex; }
+.frame.sel .ftools { display: flex; }
+@media (hover: hover) { .frame:hover .ftools { display: flex; } }
 .ftools > span { display: flex; gap: 3px; pointer-events: auto; }
 .ftools button, .ftools .grip {
   font-size: calc(13px / var(--zoom)); line-height: 1; padding: .3em .45em; border-radius: .35em; border: none;

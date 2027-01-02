@@ -22,6 +22,29 @@ const UK = {
   "Download PDF": "Завантажити PDF",
   "Image resolution of the downloaded PDF": "Роздільність зображень у завантаженому PDF",
 
+  // phone layout
+  "More": "Більше",
+  "Settings": "Налаштування",
+  "Export": "Експорт",
+  "Done": "Готово",
+  "Your pictures stay in this browser and are never uploaded.": "Ваші фото залишаються в цьому браузері й нікуди не завантажуються.",
+  "Tap a frame in the calendar to choose its photo. While a frame is selected, drag to move the crop and pinch to zoom.":
+    "Торкніться рамки в календарі, щоб вибрати для неї фото. Коли рамку вибрано, тягніть фото, щоб змінити кадрування, і зводьте чи розводьте пальці, щоб змінити масштаб.",
+  "Tap to add a photo": "Торкніться, щоб додати фото",
+  "Tap a photo to place it": "Торкніться фото, щоб вставити його",
+  "Tap the frame to swap with": "Торкніться рамки, з якою поміняти",
+  "First tap a frame in the calendar, then a photo.": "Спершу торкніться рамки в календарі, а потім фото.",
+  "Waiting among the thumbnails: {n}. Your layout is unchanged — tap a frame to place them.":
+    "Чекають серед мініатюр: {n}. Ваш макет не змінено — торкніться рамки, щоб їх розмістити.",
+  "Remove this photo?": "Видалити це фото?",
+  "Smaller": "Менше",
+  "Larger": "Більше",
+  "Reset": "Скинути",
+  "Swap": "Обмін",
+  "Clear": "Очистити",
+  "Saved at {dpi} dpi, the most this device can render for this paper size.":
+    "Збережено з роздільністю {dpi} dpi — це максимум, який цей пристрій може створити для такого формату паперу.",
+
   // photos
   "Calendar settings": "Налаштування календаря",
   "Photos": "Фото",

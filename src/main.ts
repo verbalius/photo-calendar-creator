@@ -18,12 +18,13 @@ import "@fontsource/tinos/700.css";
 import "@fontsource/cousine/400.css";
 import "@fontsource/cousine/700.css";
 import "./style.css";
+import "./mobile.css";
 
 import { setUiLang, t, translateStatic, uiLang } from "./i18n";
 import type { Key, UiLang } from "./i18n";
 import { churchCalendar } from "./church";
 import type { Feast } from "./church";
-import { $, $$, h } from "./dom";
+import { $, $$, h, isMobile } from "./dom";
 import { CATEGORIES, countryHolidays, listCountries, listRegions } from "./holidays";
 import type { Category } from "./holidays";
 import { autoArrange, sanitizePages } from "./layout";
@@ -31,13 +32,14 @@ import { dailySaints } from "./saints";
 import { sanitizeEvents } from "./events";
 import { bindEvents, renderEventList, syncEventForm } from "./eventspanel";
 import { COLOURS, normaliseColours, ROLES } from "./palettes";
+import { bindMobile, renderSheet, setTab } from "./mobile";
 import { setupTooltips } from "./tips";
 import { customScrollbar } from "./scrollbar";
 import { openProjectFile, saveProjectFile } from "./projectfile";
 import { downloadPdf } from "./pdf";
 import { ACCEPT, importFiles, loadStoredPhotos, makeSamplePhotos, removeAllPhotos, removePhoto } from "./photos";
 import {
-  applyPageStyle, DATA, placePhoto, renderPage, renderPageTools, selected, setChangeHandler, setSelected, usage,
+  applyPageStyle, DATA, placePhoto, renderPage, renderPageTools, select, selected, setChangeHandler, setSelected, setSelectHandler, usage,
 } from "./render";
 import { DEFAULTS, loadProject, PAPERS, RECOMMEND, saveProject, setSaveListener, slot, state } from "./state";
 import type { FontName, PaperName, Settings } from "./state";
@@ -73,7 +75,7 @@ let fitMode = true;               // default: each page fits the preview area
 let zoomControl: (manual?: number) => void = () => {};
 
 /** Zoom (in %) at which one whole page, plus its toolbar, fits in the preview area —
- *  never above 100%: on big screens the page is shown at its real size. */
+ *  never above 100%: on big screens the page is shown at its real size. On a phone it fits the width. */
 function fitPercent() {
   const [W, H] = PAPERS[S().paper];
   const pxW = (W * 96) / 25.4, pxH = (H * 96) / 25.4;
@@ -83,17 +85,18 @@ function fitPercent() {
   const toolsH = tools ? tools.offsetHeight + parseFloat(getComputedStyle(tools).marginBottom) : 48;
   const availW = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const availH = main.clientHeight - parseFloat(cs.paddingTop) - toolsH - 16; // 16px breathing room below
-  const z = Math.min(availW / pxW, availH / pxH);
+  const z = isMobile() ? availW / pxW : Math.min(availW / pxW, availH / pxH);
   return Math.max(20, Math.min(100, Math.floor(z * 100)));
 }
 
 function render() {
   applyPageStyle();
-  if (fitMode) zoomControl();
+  if (fitMode || isMobile()) zoomControl();
   const box = $("#pages");
   box.replaceChildren();
   for (let p = S().cover ? 0 : 1; p <= 12; p++) box.append(h("div", { class: "page-wrap" }, renderPageTools(p), renderPage(p, true)));
   renderTray();
+  renderSheet();
   renderEventList();
 }
 
@@ -105,7 +108,10 @@ function renderTray() {
       class: "thumb" + (n ? "" : " unused"), draggable: true,
       title: `${m.name}\n${m.w}×${m.h}\n${m.dated ? t("taken") : t("file date")} ${m.taken}`,
       ondragstart: (e: DragEvent) => { e.dataTransfer!.setData("text/x-photo", m.id); e.dataTransfer!.effectAllowed = "copy"; },
-      onclick: () => selected ? placePhoto(selected.p, selected.s, m.id) : status(t("Select a frame first (click it), then a photo.")),
+      onclick: () => {
+        if (selected) { placePhoto(selected.p, selected.s, m.id); setTab("calendar"); }
+        else status(isMobile() ? t("First tap a frame in the calendar, then a photo.") : t("Select a frame first (click it), then a photo."));
+      },
     },
     h("img", { src: m.thumbUrl, loading: "lazy", alt: "" }),
     h("span", { class: "badge" }, n ? "×" + n : t("unused")),
@@ -113,6 +119,7 @@ function renderTray() {
       class: "del", title: t("Remove this photo"),
       onclick: async (e: Event) => {
         e.stopPropagation();
+        if (isMobile() && !confirm(t("Remove this photo?"))) return; // easy to hit by accident
         await removePhoto(m.id);
         state.project.pages.forEach(pg => pg.slots.forEach(s => { if (s.photo === m.id) s.photo = null; }));
         render(); saveProject();
@@ -141,11 +148,16 @@ function renderReco(u: Map<string, number>) {
 }
 
 let statusTimer = 0;
+function clearStatus() {
+  const el = $("#save-state");
+  clearTimeout(statusTimer);
+  el.style.color = ""; el.textContent = ""; el.classList.remove("toast");
+}
 function status(msg: string) {
   const el = $("#save-state");
-  el.textContent = msg; el.style.color = "var(--status)";
+  el.textContent = msg; el.style.color = "var(--status)"; el.classList.add("toast");
   clearTimeout(statusTimer);
-  statusTimer = window.setTimeout(() => { el.style.color = ""; el.textContent = ""; }, 3000);
+  statusTimer = window.setTimeout(clearStatus, 3000);
 }
 
 // ------------------------------------------------------------------ photos
@@ -161,7 +173,10 @@ async function addFiles(files: File[], target?: { p: number; s: number }) {
   // Keep the frame itself, not its position: importing takes time and the page may be edited meanwhile.
   const frame = target && state.project.pages[target.p]?.slots[target.s];
   const prog = $("#progress");
-  const { ids, added, failed } = await importFiles(files, (d, n) => { prog.textContent = d < n ? t("Importing {i} / {n}…", { i: d + 1, n }) : ""; });
+  const { ids, added, failed } = await importFiles(files, (d, n) => {
+    prog.textContent = d < n ? t("Importing {i} / {n}…", { i: d + 1, n }) : "";
+    if (d < n && isMobile()) status(prog.textContent); // the Photos tab may not be open
+  });
   const notes = failed.length ? [t("Could not read: {names}", { names: failed.join(", ") })] : [];
 
   const page = frame && state.project.pages.find(pg => pg.slots.includes(frame));
@@ -173,17 +188,24 @@ async function addFiles(files: File[], target?: { p: number; s: number }) {
   } else if (added && !hadPhotos && untouched()) {
     autoArrange();
     waiting = 0;
+    setTab("calendar");
   }
-  if (waiting) notes.push(t("Waiting among the thumbnails: {n}. Your layout is unchanged — drag them onto frames.", { n: waiting }));
+  if (waiting) notes.push(isMobile()
+    ? t("Waiting among the thumbnails: {n}. Your layout is unchanged — tap a frame to place them.", { n: waiting })
+    : t("Waiting among the thumbnails: {n}. Your layout is unchanged — drag them onto frames.", { n: waiting }));
   prog.textContent = notes.join(" ");
+  if (isMobile()) { if (notes.length) status(prog.textContent); else clearStatus(); }
   render(); saveProject();
 }
 
 function bindPhotoInputs() {
-  for (const id of ["#file", "#folder"]) {
+  for (const id of ["#file", "#folder", "#sheet-file"]) {
     const input = $<HTMLInputElement>(id);
-    if (id === "#file") input.accept = ACCEPT;
-    input.addEventListener("change", () => { addFiles([...(input.files || [])]); input.value = ""; });
+    if (id !== "#folder") input.accept = ACCEPT;
+    input.addEventListener("change", () => {
+      addFiles([...(input.files || [])], id === "#sheet-file" && selected ? selected : undefined);
+      input.value = "";
+    });
   }
   let depth = 0;
   const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files");
@@ -208,7 +230,7 @@ function bindPhotoInputs() {
   });
   $("#auto").addEventListener("click", () => {
     if (confirm(t("Re-arrange all photos automatically? Your manual changes will be replaced."))) {
-      setSelected(null); autoArrange(); render(); saveProject();
+      setSelected(null); autoArrange(); render(); saveProject(); setTab("calendar");
     }
   });
 }
@@ -337,8 +359,11 @@ async function bindSettings() {
     pdfBtn.disabled = true;
     const msg = $("#pdf-msg");
     try {
-      await downloadPdf(+$<HTMLSelectElement>("#dpi").value, (d, n) => setText(pdfBtn, d < n ? t("Rendering {i} / {n}…", { i: d + 1, n }) : t("Saving…")));
-      setText(msg, t("Print gives the sharpest PDF: choose “Save as PDF” as the printer and margins “None”. Download PDF renders pages as images at the chosen dpi."));
+      const wanted = +$<HTMLSelectElement>("#dpi").value;
+      const used = await downloadPdf(wanted, (d, n) => setText(pdfBtn, d < n ? t("Rendering {i} / {n}…", { i: d + 1, n }) : t("Saving…")));
+      setText(msg, used < wanted
+        ? t("Saved at {dpi} dpi, the most this device can render for this paper size.", { dpi: used })
+        : t("Print gives the sharpest PDF: choose “Save as PDF” as the printer and margins “None”. Download PDF renders pages as images at the chosen dpi."));
     } catch (e) {
       console.error(e);
       setText(msg, t("PDF download failed: {error} — use Print → Save as PDF instead.", { error: (e as Error).message }));
@@ -349,6 +374,16 @@ async function bindSettings() {
 
   const zoom = $<HTMLInputElement>("#zoom");
   zoomControl = (manualValue?: number) => {
+    if (isMobile()) { // always fits; keep the zoom chosen for the desktop layout
+      // turning the phone changes the page size: stay at the same place in the calendar
+      const main = $("#main"), place = main.scrollTop / main.scrollHeight;
+      const style = document.documentElement.style, z = String(fitPercent() / 100);
+      if (style.getPropertyValue("--zoom") === z) return;
+      style.setProperty("--zoom", z);
+      main.scrollTop = place * main.scrollHeight;
+      $("#pages .frame.sel")?.scrollIntoView({ block: "nearest" });
+      return;
+    }
     if (manualValue != null) { fitMode = false; zoom.value = String(manualValue); }
     let pct = +zoom.value;
     if (fitMode) { pct = fitPercent(); zoom.value = String(pct); }
@@ -362,9 +397,9 @@ async function bindSettings() {
   if (saved && saved !== "fit") { fitMode = false; zoom.value = saved; }
   zoom.addEventListener("input", () => zoomControl(+zoom.value));
   $("#fit").addEventListener("click", () => { fitMode = true; zoomControl(); });
-  new ResizeObserver(() => { if (fitMode) zoomControl(); }).observe($("#main"));
+  new ResizeObserver(() => { if (fitMode || isMobile()) zoomControl(); }).observe($("#main"));
   zoomControl();
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && selected) { setSelected(null); render(); } });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && selected) select(null); });
 }
 
 // ------------------------------------------------------------------ boot
@@ -374,8 +409,14 @@ async function boot() {
   bindProjectFile();
   bindTheme();
   showBuildInfo();
-  setSaveListener(s => { $("#save-state").style.color = ""; $("#save-state").textContent = s; });
+  setSaveListener(s => { 
+    const el = $("#save-state");
+    if (el.classList.contains("toast")) return; // let the message be read; it clears itself
+    el.style.color = ""; el.textContent = s;
+  });
   setChangeHandler(render);
+  setSelectHandler(renderSheet);
+  bindMobile(() => { zoomControl(); render(); });
   await loadStoredPhotos();
   const saved = await loadProject();
   if (saved) {

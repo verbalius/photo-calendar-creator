@@ -30,6 +30,11 @@ npm run build      # static site in dist/
 
 ## Features
 
+- **On a phone**: the same app with tabs at the bottom (Calendar, Photos, Settings, Export).
+  - Tap a frame, then tap a photo in the strip to place it. The buttons above the strip zoom, reset, swap, clear or delete.
+  - While a frame is selected, drag to move the crop and pinch to zoom. Otherwise a swipe scrolls through the months.
+  - Open / Save project, language and theme are under **⋯**.
+  - On touch devices, Download PDF uses slightly less than 300 dpi for A3 and Tabloid, because iOS limits the image size.
 - **Adding photos**: use **Add photos**, **Folder**, or drop files anywhere on the page.
   - Drop files **onto a frame** to place them there: the first goes into that frame, the rest into empty frames on the same page, and any others wait among the thumbnails.
   - The first pictures added to a new calendar are arranged automatically. After that, new pictures wait among the thumbnails and your layout is never changed unless you press **Auto-arrange**.
@@ -98,6 +103,7 @@ thumbs/<id>.jpg     small previews
 | File | Purpose |
 |---|---|
 | `src/main.ts` | Settings panel, photo tray, start-up |
+| `src/mobile.ts`, `src/mobile.css` | Phone layout: tabs, ⋯ menu, sheet for the selected frame |
 | `src/render.ts` | Rendering pages and editing photos in frames |
 | `src/layout.ts` | Page geometry, layout templates, automatic arrangement |
 | `src/church.ts` | Easter calculations, feasts and fasts |

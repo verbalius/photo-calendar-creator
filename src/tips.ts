@@ -138,7 +138,9 @@ export function setupTooltips() {
     const left = Math.min(Math.max(8, r.left + r.width / 2 - t.width / 2), innerWidth - t.width - 8);
     tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
   };
+  const noHover = matchMedia("(hover: none)"); // on a touch screen a tap would leave the tip open
   const arm = (e: Event, delay: number) => {
+    if (noHover.matches) return;
     const found = e.target instanceof Element ? textFor(e.target) : null; // HTML and SVG (punch guide)
     if (!found) { if (current) hide(); return; }
     if (found[0] === current) return;

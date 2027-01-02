@@ -5,8 +5,19 @@ import { renderPage } from "./render";
 import { PAPERS, state } from "./state";
 
 const MM_PER_PX = 25.4 / 96;
+/** iOS refuses a canvas above 16.7 million pixels; stay a little below on touch devices. */
+const MAX_TOUCH_PIXELS = 16_000_000;
 
-export async function downloadPdf(dpi: number, onProgress: (done: number, total: number) => void) {
+/** The resolution this device can render for the chosen paper: `dpi`, or less for large paper. */
+function possibleDpi(dpi: number) {
+  if (!matchMedia("(pointer: coarse)").matches) return dpi;
+  const [W, H] = PAPERS[state.project.settings.paper];
+  return Math.min(dpi, Math.floor(Math.sqrt(MAX_TOUCH_PIXELS / ((W / 25.4) * (H / 25.4)))));
+}
+
+/** Returns the resolution used, which can be lower than asked for. */
+export async function downloadPdf(wantedDpi: number, onProgress: (done: number, total: number) => void): Promise<number> {
+  const dpi = possibleDpi(wantedDpi);
   const [{ domToCanvas }, { jsPDF }] = await Promise.all([import("modern-screenshot"), import("jspdf")]);
   const S = state.project.settings;
   const [W, H] = PAPERS[S.paper];
@@ -37,6 +48,7 @@ export async function downloadPdf(dpi: number, onProgress: (done: number, total:
     }
     onProgress(pages.length, pages.length);
     pdf.save(`calendar-${S.year}.pdf`);
+    return dpi;
   } finally {
     stage.remove();
   }

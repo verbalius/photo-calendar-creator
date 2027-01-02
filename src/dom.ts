@@ -24,3 +24,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = 
 export const $ = <T extends Element = HTMLElement>(s: string, root: ParentNode = document) => root.querySelector(s) as T;
 export const $$ = <T extends Element = HTMLElement>(s: string, root: ParentNode = document) => [...root.querySelectorAll(s)] as T[];
 export const mm = (v: number) => v + "mm";
+
+/** The phone layout (src/mobile.css uses the same condition). */
+export const MOBILE = "screen and (max-width: 900px), screen and (max-height: 500px) and (pointer: coarse)";
+export const isMobile = () => matchMedia(MOBILE).matches;
